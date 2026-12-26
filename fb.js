@@ -20,6 +20,21 @@ let mode = ls.get('mode'), store = ls.get('store'), code = ls.get('registro');
 if (!mode && code) { mode = 'shared'; store = 'online'; ls.set('mode', mode); ls.set('store', store); }   // chi usava già la versione precedente
 const setState = (m, s, c) => { mode = m; store = s; if (c !== undefined) code = c; ls.set('mode', m); ls.set('store', s); ls.set('registro', code || null); };
 
+// ---- sezioni: Personale / Famiglia / Separati, ognuna con i suoi dati ----
+let skipPush = false;
+const curSlot = () => mode === 'personal' ? 'personal' : (ls.get('slotProfile') || (window.__getProfile && window.__getProfile()) || 'separated');
+const saveCurSlot = () => { if (mode) ls.set('slot_' + curSlot(), JSON.stringify({ mode, store, code: code || null })); };
+function switchTo(target) {
+  saveCurSlot();
+  if (mode && curSlot() === target) { $('setupX').style.display = 'none'; return; }
+  const sv = ls.get('slot_' + target);
+  if (sv) {
+    const o = JSON.parse(sv); setState(o.mode, o.store, o.code); ls.set('slotProfile', target === 'personal' ? null : target); location.reload(); return;
+  }
+  if (target === 'personal') { ls.set('profile', 'family'); ls.set('slotProfile', null); setState('personal', 'local', null); $('persNoteX').classList.add('on'); return; }
+  skipPush = true; goSharedHome(target);
+}
+
 // ---------- file (ricevute e documenti), piccoli e compressi ----------
 const fileUrls = {};
 const colListeners = [];
@@ -182,12 +197,14 @@ async function startApp() {
 window.__onLang = () => { refreshModeUI(); fillLangSel(); };
 
 // ---------- schermata iniziale ----------
+let goSharedHome = () => {};
 let fromSettings = false, pendingCode = null, hasExisting = false, inviteOpen = false;
 const setErr = m => { if ($('suErr')) $('suErr').textContent = m || ''; };
 function showSetup(step) {
   $('setupX').style.display = 'block'; setErr('');
   $('suChoose').hidden = step !== 'choose'; $('suShared').hidden = step !== 'shared';
   $('suBack').hidden = step === 'choose';
+  if (step === 'choose') { const c = mode ? curSlot() : ''; ['Pers:personal', 'Fam:family', 'Sep:separated'].forEach(x => { const [i, k] = x.split(':'); $('su' + i).classList.toggle('cur', c === k); }); }
 }
 function resetShared() {
   pendingCode = null; $('suCodeBox').hidden = true; $('suGen').hidden = false; $('suCustom').value = '';
@@ -203,7 +220,7 @@ async function activateShared(c, create) {
     if (await regExists(c)) { setErr(tr('Questo codice è già in uso. Scegline un altro.')); return false; }
     await regCreate(c);
   }
-  const wasLocal = store === 'local';
+  const wasLocal = store === 'local' && !skipPush;
   if (wasLocal) { await ldbInit(); code = c; await pushLocalToOnline(c); }
   setState('shared', 'online', c);
   return true;
@@ -218,7 +235,7 @@ async function useCustom() {
 function flashX(m) { const el = $('suOk'); if (el) { el.textContent = m; setTimeout(() => { el.textContent = ''; }, 4000); } }
 async function finishShared(sendInvite) {
   if (!pendingCode) { genCode(); }
-  ls.set('profile', $('suProf').value);
+  ls.set('profile', $('suProf').value); if (skipPush) ls.set('slotProfile', $('suProf').value);
   const c = pendingCode; setErr(''); $('suSend').disabled = $('suNoSend').disabled = true;
   try {
     const isNew = !hasExisting;
@@ -238,16 +255,18 @@ async function joinCode() {
   try {
     await loadFB();
     if (!(await regExists(c))) { setErr(tr('Nessun registro con questo codice: controlla di averlo scritto bene.')); $('suJoin').disabled = false; return; }
-    if (store === 'local') { await ldbInit(); code = c; await pushLocalToOnline(c); }
-    ls.set('profile', null); setState('shared', 'online', c); location.reload();
+    if (store === 'local' && !skipPush) { await ldbInit(); code = c; await pushLocalToOnline(c); }
+    ls.set('profile', null); if (skipPush) ls.set('slotProfile', ls.get('homeTarget')); setState('shared', 'online', c); location.reload();
   } catch (e) { console.error(e); setErr(tr('Impossibile verificare il codice: controlla la connessione.')); $('suJoin').disabled = false; }
 }
 function setupHandlers() {
-  $('suPers').onclick = () => { ls.set('profile', 'family'); setState('personal', 'local', null); $('persNoteX').classList.add('on'); };
+  $('suPers').onclick = () => { if (mode) return switchTo('personal'); ls.set('profile', 'family'); setState('personal', 'local', null); $('persNoteX').classList.add('on'); };
+  $('homeBtn').onclick = () => { fromSettings = false; skipPush = false; showSetup('choose'); };
   $('persNoteOk').onclick = () => { $('persNoteX').classList.remove('on'); startApp(); };
-  const goShared = p => { ls.set('profile', p); fromSettings = false; hasExisting = false; resetShared(); $('suProf').value = p; showSetup('shared'); };
-  $('suFam').onclick = () => goShared('family');
-  $('suSep').onclick = () => goShared('separated');
+  const goShared = p => { ls.set('profile', p); ls.set('homeTarget', p); fromSettings = false; hasExisting = false; resetShared(); $('suProf').value = p; showSetup('shared'); };
+  goSharedHome = goShared;
+  $('suFam').onclick = () => mode ? switchTo('family') : goShared('family');
+  $('suSep').onclick = () => mode ? switchTo('separated') : goShared('separated');
   $('suBack').onclick = () => { if (fromSettings) { $('setupX').style.display = 'none'; } else showSetup('choose'); };
   $('suGen').onclick = genCode;
   $('suUseCustom').onclick = useCustom;

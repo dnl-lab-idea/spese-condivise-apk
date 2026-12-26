@@ -53,7 +53,7 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:12px;pad
 #sync{font-size:13px}
 </style>
 <header class="top">
-  <div><h1>Spese condivise <span style="font-size:.5em;font-weight:600;color:var(--mute);white-space:nowrap">Dnl. App</span></h1><div id="sync" class="mute">Connessione in corso…</div></div>
+  <div><button type="button" id="homeBtn" aria-label="Home" style="width:auto;min-height:40px;margin-bottom:6px">← Home</button><h1>Spese condivise <span style="font-size:.5em;font-weight:600;color:var(--mute);white-space:nowrap">Dnl. App</span></h1><div id="sync" class="mute">Connessione in corso…</div></div>
   <div class="nav"><button id="prev" aria-label="Mese precedente">‹</button><div id="mLabel"></div><button id="next" aria-label="Mese successivo">›</button><button id="setBtn" aria-label="Impostazioni" style="width:auto"><span aria-hidden="true">⚙</span><span class="setTxt"> Impostazioni</span></button></div>
 </header>
 <style>.tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:16px;margin:0 0 18px}.tabs a{flex:1;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;color:var(--mute);font-weight:700;text-decoration:none}.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}</style>
@@ -219,7 +219,7 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:12px;pad
     <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 8v6.5L7.5 23a2 2 0 0 0 1.8 3h13.4a2 2 0 0 0 1.8-3L20 14.5V8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.5 8h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="21" r="2.3" fill="#ff5a1f"/></svg>
     <span><b>Dnl<i>.</i> Lab</b> <em>idea</em></span>
   </div>
-  <p class="note"><span class="verTxt">Versione R34</span> · Spese condivise Dnl. App</p>
+  <p class="note"><span class="verTxt">Versione R35</span> · Spese condivise Dnl. App</p>
 </div>
 
 <style>
@@ -267,7 +267,7 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:12px;pad
     <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 8v6.5L7.5 23a2 2 0 0 0 1.8 3h13.4a2 2 0 0 0 1.8-3L20 14.5V8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.5 8h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="21" r="2.3" fill="#ff5a1f"/></svg>
     <span><b>Dnl<i>.</i> Lab</b> <em>idea</em></span>
   </div>
-  <p class="note"><span class="verTxt">Versione R34</span> · Spese condivise Dnl. App</p>
+  <p class="note"><span class="verTxt">Versione R35</span> · Spese condivise Dnl. App</p>
 </div>
 </div></div>
 <div class="ov" id="impOv"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="impT"><h2 id="impT"></h2><p id="impM" style="margin:0"></p><div id="impBtns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"></div></div></div>
@@ -307,15 +307,16 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:12px;pad
     <button type="button" id="gOk" class="primary" style="width:100%">Entra</button>
   </div>
 </div>
+<style>.homeTile{display:block;width:100%;text-align:left;padding:20px 20px;margin-bottom:14px;border-radius:24px;border:0;min-height:104px;color:#1b2a33;box-shadow:0 1px 3px rgba(0,0,0,.08)}.homeTile b{display:block;font-size:22px;margin-bottom:4px}.homeTile span{font-size:15px;opacity:.8}.homeTile.cur{outline:3px solid rgba(27,42,51,.35)}</style>
 <div id="setupX" style="position:fixed;inset:0;z-index:30;background:var(--bg);display:none;overflow:auto;padding:24px">
   <div style="max-width:400px;width:100%;margin:0 auto;padding-top:4vh">
     <div style="text-align:right"><select id="suLang" style="width:auto;min-height:40px"></select></div>
     <h2 style="font-size:28px;margin-bottom:10px">Spese condivise <span style="font-size:.55em;color:var(--mute)">Dnl. App</span></h2>
     <div id="suChoose">
       <p>Come vuoi usare l'app?</p>
-      <button type="button" id="suPers" style="width:100%;text-align:left;padding:14px 16px;margin-bottom:10px"><b style="display:block;font-size:18px">Uso personale</b><span class="mute" style="font-size:14px">Da solo: le spese restano nel tuo telefono.</span></button>
-      <button type="button" id="suFam" style="width:100%;text-align:left;padding:14px 16px;margin-bottom:10px"><b style="display:block;font-size:18px">Famiglia</b><span class="mute" style="font-size:14px">Per chi vive insieme: quanto ha speso ognuno.</span></button>
-      <button type="button" id="suSep" style="width:100%;text-align:left;padding:14px 16px"><b style="display:block;font-size:18px">Separati</b><span class="mute" style="font-size:14px">Separati o divorziati: saldo, conferme e spese fisse del tribunale.</span></button>
+      <button type="button" id="suPers" class="homeTile" style="background:#d8f0e0"><b>Uso personale</b><span>Da solo: le spese restano nel tuo telefono.</span></button>
+      <button type="button" id="suFam" class="homeTile" style="background:#d9e7fa"><b>Famiglia</b><span>Per chi vive insieme: quanto ha speso ognuno.</span></button>
+      <button type="button" id="suSep" class="homeTile" style="background:#fde5d3"><b>Separati</b><span>Separati o divorziati: saldo, conferme e spese fisse del tribunale.</span></button>
       <button type="button" id="suGuide" style="width:100%;margin-top:18px">Scarica le istruzioni</button>
     </div>
     <div id="suShared" hidden>
@@ -335,7 +336,7 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:12px;pad
     <p id="suErr" style="color:var(--b);min-height:1.5em;margin:10px 0 0"></p>
     <p id="suOk" style="color:var(--ok);margin:0"></p>
     <button type="button" id="suBack" hidden style="margin-top:8px">‹ Indietro</button>
-    <p class="mute" style="font-size:13px;margin-top:20px"><span class="verTxt">Versione R34</span> · Dnl. Lab idea · dnl.lab.idea@gmail.com</p>
+    <p class="mute" style="font-size:13px;margin-top:20px"><span class="verTxt">Versione R35</span> · Dnl. Lab idea · dnl.lab.idea@gmail.com</p>
   </div>
 </div>
 <div class="ov" id="persNoteX" style="z-index:40"><div class="dlg"><h2>Uso personale attivo</h2><p>Le tue spese restano nel telefono. Quando vuoi condividerle con un'altra persona, vai in Impostazioni e tocca «Passa all'uso condiviso».</p><button type="button" id="persNoteOk" class="primary" style="width:100%">Ho capito</button></div></div>
@@ -372,7 +373,7 @@ const parseAmt=v=>{let t=String(v||'').trim().replace(/[\s\u00a0\u202f€]/g,'')
   else if(ld>=0){t=(t.match(/\./g).length===1&&/\.\d{1,2}$/.test(t))?t:t.replace(/\./g,'')}
   return parseFloat(t)};
 const TXT=new WeakMap();
-function applyStatic(root){root=root||document.body;document.querySelectorAll('.verTxt').forEach(e=>{e.textContent=T('Versione')+' R34'});document.documentElement.lang=LANG;document.title=T('Spese condivise Dnl. App');
+function applyStatic(root){root=root||document.body;document.querySelectorAll('.verTxt').forEach(e=>{e.textContent=T('Versione')+' R35'});document.documentElement.lang=LANG;document.title=T('Spese condivise Dnl. App');
   const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=tw.nextNode()){const p=n.parentNode;if(p&&/^(SCRIPT|STYLE)$/.test(p.tagName))continue;let o=TXT.get(n);if(o==null){const k=n.nodeValue.trim();if(!k||!TX[k]&&LANG==='it')continue;if(!TX[k])continue;o=n.nodeValue;TXT.set(n,o)}
     const k=o.trim();n.nodeValue=o.replace(k,T(k))}
   root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el=>{for(const a of['placeholder','aria-label','title']){if(!el.hasAttribute(a))continue;const key='__o_'+a;if(el[key]==null){const v=el.getAttribute(a);if(!TX[v])continue;el[key]=v}el.setAttribute(a,T(el[key]))}})}
@@ -647,7 +648,7 @@ async function buildExport(){
   const files=[];let miss=0;
   for(const f of ids.values()){try{const r=await fetch(blobUrl(f.id));if(!r.ok)throw 0;const bl=await r.blob();const data=await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=ko;fr.readAsDataURL(bl)});files.push({...f,type:f.type||bl.type,data})}catch(e){miss++;files.push({...f,data:null})}}
   const c={...cfg};delete c.pinHash;
-  return{miss,out:{app:APPNAME,tipo:'spese-condivise',formato:2,versione:'R34',esportato:new Date().toISOString(),
+  return{miss,out:{app:APPNAME,tipo:'spese-condivise',formato:2,versione:'R35',esportato:new Date().toISOString(),
     config:c,spese:expenses,fisse:fixed,pagati:paid,saldi:settled,note:notes,ricevute:rcs,
     personale:{io:me,pulsanti:myQuick,spese:pers,fisse:pfix,fissePagate:pfPaid},file:files}}}
 $('sExport').onclick=async()=>{const b=$('sExport');if(!dl){flash(T('Il salvataggio del file non è disponibile qui.'));return}
@@ -705,7 +706,7 @@ const GUIDE=()=>[
 function buildGuidePdf(){const w=pdfWriter(),{M,W,st}=w;const g='#5b6878';
   const wrap=(t,n)=>{const ws=String(t).split(' ');const out=[];let l='';for(const x of ws){if((l+' '+x).trim().length>n){out.push(l);l=x}else l=(l+' '+x).trim()}if(l)out.push(l);return out};
   w.text(T('Istruzioni per l\'uso'),M,st.y-8,22,true);st.y-=32;
-  w.text(APPNAME+' · '+T('Versione')+' R34',M,st.y,10,false,g);st.y-=26;
+  w.text(APPNAME+' · '+T('Versione')+' R35',M,st.y,10,false,g);st.y-=26;
   GUIDE().forEach(([h,t],i)=>{const ls=wrap(T(t),92);if(st.y-(30+ls.length*14)<M+40)w.newPage();
     w.text((i+1)+'. '+T(h),M,st.y,12.5,true);st.y-=17;for(const l of ls){w.text(l,M+14,st.y,10.5);st.y-=14}st.y-=12});
   return w.finish('')}
@@ -917,7 +918,7 @@ $('inbox').onclick=ev=>{const b=ev.target.closest('[data-go]');if(!b)return;mont
 function renderWa(){const a=$('waBtn');if(!a)return;if(FAM()){a.hidden=true;a.style.display='none';return}const st=settled[month];if(!(isFinal()&&st&&me&&st.by===me&&!st.confirmed)){a.hidden=true;a.style.display='none';return}a.style.display='flex';
   const mn=$('mLabel').textContent;const txt=T('Pagamento saldo di {m} effettuato il {d}',{m:mn,d:new Date(st.ts).toLocaleDateString(LOC())})+(st.amount?' · '+eur(st.amount):'')+(rcOf(month).length?' · '+T('ricevuta allegata'):'')+'.\n'+T('Controlla e conferma su Spese condivise Dnl. App: {u}',{u:location.href.split('#')[0]});
   a.href='https://wa.me/?text='+encodeURIComponent(txt);a.textContent=T('Avvisa {n} su WhatsApp',{n:N(other(me))});a.hidden=false}
-const PDF_VER=()=>T('Versione')+' R34 · Spese condivise Dnl. App';
+const PDF_VER=()=>T('Versione')+' R35 · Spese condivise Dnl. App';
 function pdfFirma(M,y){// icona provetta + "Dnl. Lab idea" (testo con /F1 regular, /F2 bold)
   const k=0.5,x=M,Y=v=>(y+(32-v)*k).toFixed(2),X=v=>(x+v*k).toFixed(2);
   return [`0.078 0.125 0.165 RG ${(2.4*k).toFixed(2)} w 1 j 1 J`,
