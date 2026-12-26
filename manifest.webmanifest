@@ -1,0 +1,19 @@
+{
+  "name": "Spese condivise Dnl. App",
+  "short_name": "Spese Dnl.",
+  "description": "Dividi le spese tra due genitori: spese di ciascuno, spese a metà, assegno, saldo di fine mese, ricevute e spese personali.",
+  "lang": "it",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#2563d6",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

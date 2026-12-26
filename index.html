@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spese condivise Dnl. App</title>
+<meta name="theme-color" content="#2563d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spese Dnl.">
+<script src="shim.js"></script>
+<script src="tx_android.js"></script>
+<script type="module" src="fb.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Barlow+Condensed:wght@700&family=Barlow:ital@1&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmo, neutrale, equo: nessuno dei due è "il cattivo".
+   IDEA: un registro a due colonne, come un libro contabile diviso a metà.
+   PICTURE: la bilancia del mese: il saldo grande e una barra divisa tra i due colori.
+   COLOUR and TYPE: blu per lui, corallo per lei, su bianco; Figtree con numeri tabulari.
+   LAYOUT: saldo in alto, modulo veloce, fisse, poi le due colonne affiancate (impilate su telefono). */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151c);--card:light-dark(#f4f6f9,#18202a);--line:light-dark(#e1e6ee,#2a3440);--ink:light-dark(#152030,#e8edf3);--mute:light-dark(#5b6878,#9aa7b6);--a:light-dark(#2563d6,#6ea0ff);--b:light-dark(#e8730c,#ffa24d);--aS:light-dark(#e6eefc,#1b2c4a);--bS:light-dark(#fdeedd,#3d2a14);--ok:light-dark(#1d7a4c,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.wrap{max-width:1100px;margin:0 auto;padding:calc(clamp(16px,3vw,32px) + env(safe-area-inset-top)) max(4vw,16px) calc(80px + env(safe-area-inset-bottom))}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0}h2{font-size:20px;margin:0 0 12px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);width:100%}
+.money{white-space:nowrap}.mute{color:var(--mute)}
+.labrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line);margin-top:28px}
+.labrow .note{margin:0;color:var(--mute);font-size:14px}
+.lab{display:inline-flex;align-items:center;gap:8px;color:light-dark(#14202a,#ffffff)}
+:root[data-theme=light] .lab{color:#14202a}:root[data-theme=dark] .lab{color:#fff}
+.lab b{font:700 19px 'Barlow Condensed',Barlow,'Arial Narrow',sans-serif;letter-spacing:.2px}
+.lab b i{color:#ff5a1f;font-style:normal}
+.lab em{font:italic 400 15px Barlow,Arial,sans-serif;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-bottom:20px}
+.nav{display:flex;align-items:center;gap:6px}.nav button{width:44px;padding:0;font-size:20px}
+#mLabel{min-width:150px;text-align:center;font-weight:700;font-size:18px;text-transform:capitalize}
+@media(max-width:600px){.nav{width:100%}#mLabel{flex:1;min-width:0}.setTxt{display:none}#setBtn{font-size:20px;padding:0 12px}}
+#sync{font-size:13px}
+</style>
+<header class="top">
+  <div><h1>Spese condivise <span style="font-size:.5em;font-weight:600;color:var(--mute);white-space:nowrap">Dnl. App</span></h1><div id="sync" class="mute">Connessione in corso…</div></div>
+  <div class="nav"><button id="prev" aria-label="Mese precedente">‹</button><div id="mLabel"></div><button id="next" aria-label="Mese successivo">›</button><button id="setBtn" aria-label="Impostazioni" style="width:auto"><span aria-hidden="true">⚙</span><span class="setTxt"> Impostazioni</span></button></div>
+</header>
+<style>.tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:16px;margin:0 0 18px}.tabs a{flex:1;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;color:var(--mute);font-weight:700;text-decoration:none}.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}</style>
+<nav class="tabs"><a href="#" id="tS" aria-current="page">Condivise</a><a href="#personali" id="tP">Personali</a></nav>
+<div id="vShared">
+<button type="button" id="inviteBtn2" hidden style="width:100%;margin:0 0 14px;background:var(--card)">📨 Invita l'altra persona</button>
+<style>.due{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--aS);border-radius:16px;padding:12px 14px;margin:0 0 18px}.due.soon{background:var(--bS)}.due .btnl{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--bg);color:var(--ink);font-weight:600;text-decoration:none}.due .acts{display:flex;gap:8px;flex-wrap:wrap}</style>
+<div id="trialBar" hidden style="background:var(--card);border-radius:14px;padding:10px 14px;margin:0 0 14px;font-size:14px"><span></span></div>
+<div id="inbox" class="sepOnly" hidden style="background:#e3f4ea;border-left:5px solid #1d9a5b;border-radius:16px;padding:12px 14px;margin:0 0 14px;font-size:15px"></div>
+<div id="ro" hidden style="background:var(--bS);border-radius:16px;padding:12px 14px;margin:0 0 14px;font-size:15px"><b>Sei in sola lettura.</b> Puoi vedere spese e saldo, ma non aggiungere o modificare. Per farlo, chiedi a Daniel di invitarti con la tua email e il permesso di modifica, poi apri il link dall'invito.</div>
+<div id="due" class="due sepOnly" hidden></div>
+<div id="settleBox" class="sepOnly" hidden style="margin:0 0 18px;border:1px solid var(--line);background:var(--bg);box-shadow:0 2px 10px rgba(0,0,0,.08);border-radius:16px;padding:14px">
+  <h2 id="settleH" style="margin:0 0 10px;font-size:19px">Pagamento del saldo</h2>
+  <div id="settleSteps" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px"></div>
+  <div id="settleInfo" style="font-size:15px;margin-bottom:10px"></div>
+  <div id="settleWho" hidden><div class="mute" style="font-size:14px;margin-bottom:6px">Chi sei tu?</div><div class="seg who" id="settleWhoSeg"><button type="button" data-v="A"></button><button type="button" data-v="B"></button><button type="button" data-v="C" hidden></button></div></div>
+<div id="rcWrap" hidden style="margin:4px 0 12px">
+    <div style="font-weight:700;margin-bottom:6px">1. Allega la ricevuta del bonifico</div>
+    <div id="rcList" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px"></div>
+    <label id="rcLbl" style="display:flex;align-items:center;justify-content:center;min-height:48px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;font-weight:600">📎 Allega foto o PDF del bonifico<input id="rcFile" type="file" accept="image/*,application/pdf" style="display:none"></label>
+  </div>
+  <button id="settleBtn" type="button" style="width:100%;min-height:52px;font-size:17px" hidden></button>
+  <a id="waBtn" hidden target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:8px;border-radius:12px;background:#25d366;color:#fff;font-weight:700;text-decoration:none">Avvisa su WhatsApp</a>
+  
+</div>
+
+
+
+<style>
+.cols{margin-bottom:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.col h2{display:flex;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:3px solid}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border-bottom:1px solid var(--line);border-radius:0;padding:12px 4px;min-height:56px;font-weight:400}
+.item .d{flex:1}.item small{display:block;color:var(--mute);font-size:13px}
+.edit{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--a);border:1px solid var(--line);border-radius:99px;padding:5px 10px;white-space:nowrap}
+.tag{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--card);margin-left:6px;white-space:nowrap}
+.empty{padding:20px 4px;color:var(--mute)}
+.col .item{border:0;border-left:5px solid;border-radius:12px 12px 0 0;margin-top:8px;padding:12px 10px}
+.ab{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px 10px 15px;border-radius:0 0 12px 12px}
+#listA .ab{background:var(--aS);box-shadow:inset 5px 0 var(--a)}#listB .ab{background:var(--bS);box-shadow:inset 5px 0 var(--b)}
+.ab button,.ab label{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:700;background:var(--bg);border:1px solid var(--line);display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.ab .okb[aria-pressed=true]{background:#1d9a5b;color:#fff;border-color:#1d9a5b}.ab .nob[aria-pressed=true]{background:#d63c2f;color:#fff;border-color:#d63c2f}
+.ab .okb{color:#1d7a4c}.ab .nob{color:#c0392b}.ab .st{font-size:13px;color:var(--mute)}
+.ab .doc{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border-radius:10px;padding:3px 6px;font-size:13px}.ab .doc img{width:32px;height:32px;object-fit:cover;border-radius:6px}
+#listA .item{background:var(--aS);border-left-color:var(--a)}#listB .item{background:var(--bS);border-left-color:var(--b)}
+#listA .tag,#listB .tag,#listA .edit,#listB .edit{background:var(--bg)}
+@media(max-width:600px){.cols{grid-template-columns:1fr}}
+:root{--c:light-dark(#1d9a5b,#4fd391);--cS:light-dark(#e3f4ea,#16322a)}
+.colC{display:none}.cols.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.cols.c3 .colC{display:block}
+@media(max-width:900px){.cols.c3{grid-template-columns:1fr}}
+#listC .item{background:var(--cS);border-left-color:var(--c)}#listC .tag,#listC .edit{background:var(--bg)}#listC .ab{background:var(--cS);box-shadow:inset 5px 0 var(--c)}
+.tag:empty{display:none}body.fam .sepOnly{display:none!important}
+</style>
+<section class="cols">
+  <div class="col"><h2 id="hA" style="border-color:var(--a)"></h2><div id="listA"></div></div>
+  <div class="col"><h2 id="hB" style="border-color:var(--b)"></h2><div id="listB"></div></div>
+  <div class="col colC"><h2 id="hC" style="border-color:var(--c)"></h2><div id="listC"></div></div>
+</section>
+<style>
+.add{margin:0 0 22px;border:1px solid var(--line);border-radius:22px;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.grid label{font-size:14px;font-weight:600;display:grid;gap:4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;min-width:max-content;border:2px solid transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg.who button[data-v=A][aria-pressed=true]{background:var(--a);color:#fff}
+.seg.who button[data-v=B][aria-pressed=true]{background:var(--b);color:#fff}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin-top:12px}
+.primary{background:var(--ink);color:var(--bg);margin-top:14px;width:100%}
+@media(max-width:720px){.grid{grid-template-columns:1fr 1fr}.row2{grid-template-columns:1fr}}
+</style>
+<section class="add">
+  <h2 id="formTitle">Nuova spesa</h2>
+  <p id="lockMsg" hidden style="margin:-4px 0 12px;padding:10px 14px;border-radius:12px;background:var(--card);font-size:14px"></p>
+  <form id="f">
+    <div class="grid">
+      <label>Importo €<input id="fAmt" inputmode="decimal" placeholder="0,00" required></label>
+      <label style="grid-column:span 2">Descrizione<input id="fDesc" placeholder="Es. libri di scuola" required></label>
+      <label>Data<input id="fDate" type="date" required></label>
+    </div>
+    <div class="row2">
+      <div><div style="font-size:14px;font-weight:600;margin-bottom:4px">Chi ha pagato</div><div class="seg who" id="fWho"><button type="button" data-v="A"></button><button type="button" data-v="B"></button><button type="button" data-v="C" hidden></button></div></div>
+      <div class="sepOnly"><div style="font-size:14px;font-weight:600;margin-bottom:4px">Come si divide</div><div class="seg" id="fType"><button type="button" data-v="shared">Da dividere</button><button type="button" data-v="own">Solo di chi paga</button><button type="button" data-v="other">Tutta dell'altro</button></div></div>
+    </div>
+    <label id="shareWrap" class="sepOnly" style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;font-weight:600">Quota a carico di <span id="shareName"></span> <input id="fShare" type="number" min="0" max="100" step="1" value="50" style="width:90px"> %</label>
+    <button class="primary" id="fSave">Aggiungi spesa</button>
+    <button type="button" id="fCancel" style="display:none;width:100%;margin-top:8px">Annulla modifica</button>
+  </form>
+</section>
+
+<style>
+.fixed{margin-bottom:22px}
+.fx{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--card);margin-bottom:8px}
+.fx .n{flex:1}.fx small{display:block;color:var(--mute);font-size:13px}
+.chk{min-width:120px}.chk[aria-pressed=true]{background:var(--ok);color:#fff}
+</style>
+<section class="fixed">
+  <h2 id="fixH">Spese fisse del tribunale</h2>
+  <div id="fixedList"></div>
+</section>
+<style>.note{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:8px;border-left:5px solid var(--line)}.note .h{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-bottom:4px}.note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}textarea{font:inherit;font-size:16px;color:inherit;width:100%;min-height:88px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);resize:vertical}</style>
+<section style="margin-bottom:22px">
+  <h2>Note e osservazioni</h2>
+  <p class="mute" style="margin:-6px 0 8px;font-size:14px">Le vedete tutti e due. Valgono per il mese che stai guardando.</p>
+  <div id="noteList"></div>
+  <div id="noteWho" hidden style="margin-top:10px"><div class="mute" style="font-size:14px;margin-bottom:6px">Prima di scrivere: chi sei tu?</div><div class="seg who" id="noteWhoSeg"><button type="button" data-v="A"></button><button type="button" data-v="B"></button><button type="button" data-v="C" hidden></button></div></div>
+  <textarea id="noteTxt" placeholder="Scrivi un'osservazione, es. «La retta di gennaio la pago io, poi la dividiamo»" maxlength="1000" style="margin-top:10px"></textarea>
+  <button type="button" id="noteAdd" class="primary" style="margin-top:8px">Aggiungi nota</button>
+</section>
+<style>.fab{position:sticky;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;margin-top:28px;z-index:5}.fab button{min-height:56px;padding:0 32px;border-radius:28px;background:var(--ink);color:var(--bg);font-size:18px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);width:min(100%,420px)}.dlg.wide{max-width:760px}</style>
+</div>
+<style>
+.ph{background:var(--card);border-radius:22px;padding:clamp(20px,3vw,28px);margin-bottom:18px}
+.ph .big{font-size:clamp(32px,6vw,48px);font-weight:800;line-height:1.05;margin:4px 0 6px}
+.cbar{display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin-top:8px}
+.cbar .t{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.cbar .t i{display:block;height:100%;background:var(--ink)}
+#pList .item{border:0;border-left:5px solid var(--ink);border-radius:12px;margin-top:8px;padding:12px 10px;background:var(--card)}
+#pList .item.link{border-left-color:var(--mute);opacity:.85}
+.who{border:2px dashed var(--line);border-radius:18px;padding:18px;margin-bottom:18px}
+.priv{font-size:13px;color:var(--mute);margin:-8px 0 14px}
+.golink{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin-top:12px;padding:14px 12px;border-radius:14px;background:var(--aS);border-left:5px solid var(--a);font-weight:400}.golink span:first-child{flex:1}.golink small{display:block;color:var(--mute);font-size:13px}
+</style>
+<div id="vPers" hidden>
+  <p class="priv">Le spese personali sono visibili solo a te: chi apre l'app con un altro account vede le sue.</p>
+  <div id="pWho" class="who" hidden><b>Chi sei tu?</b><p class="mute" style="margin:4px 0 10px;font-size:14px">Serve per aggiungere qui la tua quota delle spese condivise.</p><div class="seg who" id="pWhoSeg"><button type="button" data-v="A"></button><button type="button" data-v="B"></button><button type="button" data-v="C" hidden></button></div></div>
+  <section class="ph" aria-live="polite"><div class="mute">Speso questo mese</div><div class="big money" id="pTot">0,00 €</div><div id="pSub" class="mute" style="font-size:14px"></div><div id="pCats" style="margin-top:12px"></div><button type="button" id="pPdf" class="primary" style="margin-top:16px">Condividi PDF delle spese personali</button></section>
+  <section style="margin:18px 0">
+    <h2>Spese fisse personali</h2>
+    <p class="mute" style="margin:-6px 0 10px;font-size:14px">Affitto, mutuo, bollo, abbonamenti: le inserisci una volta e compaiono da sole ogni mese, o una volta l'anno.</p>
+    <div id="pfList"></div>
+    <div class="add" style="margin:10px 0 0;padding:14px">
+      <div style="font-size:14px;font-weight:600;margin-bottom:6px">Aggiungi veloce</div>
+      <div class="seg" id="fxQ" style="margin-bottom:8px"></div>
+      <div id="fxNewW" style="display:none;gap:8px;margin-bottom:12px"><input id="fxNew" placeholder="Nome del tasto, es. palestra"><button type="button" id="fxNewOk">Crea tasto</button></div>
+      <div class="grid">
+        <label style="grid-column:span 2">Nome<input id="fxN" placeholder="Es. affitto"></label>
+        <label>€<input id="fxA" inputmode="decimal" placeholder="0,00"></label>
+        <label>Ogni<select id="fxF"><option value="m">mese</option><option value="y">anno</option></select></label>
+      </div>
+      <label id="fxMw" style="display:none;margin-top:10px;font-size:14px;font-weight:600">In quale mese<select id="fxM"></select></label>
+      <button type="button" id="fxAdd" style="width:100%;margin-top:10px">+ Aggiungi spesa fissa personale</button>
+    </div>
+  </section>
+  <h2>Movimenti del mese</h2>
+  <div id="pList"></div>
+  <section class="add" style="margin-top:18px">
+    <h2 id="pfT">Nuova spesa personale</h2>
+    <form id="pf">
+      <div class="grid">
+        <label>Importo €<input id="pAmt" inputmode="decimal" placeholder="0,00" required></label>
+        <label style="grid-column:span 2">Descrizione<input id="pDesc" placeholder="Es. bolletta luce" required></label>
+        <label>Data<input id="pDate" type="date" required></label>
+      </div>
+      <div style="font-size:14px;font-weight:600;margin:12px 0 4px">Categoria</div>
+      <div class="seg" id="pCat"></div>
+      <button class="primary" id="pSave">Aggiungi spesa personale</button>
+      <button type="button" id="pCancel" style="display:none;width:100%;margin-top:8px">Annulla modifica</button>
+      <button type="button" id="pDel" style="display:none;width:100%;margin-top:8px;color:var(--b)">Elimina spesa</button>
+    </form>
+  </section>
+</div>
+<div class="fab" id="fab"><button id="saldoBtn">Saldo finale</button></div>
+<div class="labrow">
+  <div class="lab" aria-label="Dnl. Lab idea">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 8v6.5L7.5 23a2 2 0 0 0 1.8 3h13.4a2 2 0 0 0 1.8-3L20 14.5V8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.5 8h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="21" r="2.3" fill="#ff5a1f"/></svg>
+    <span><b>Dnl<i>.</i> Lab</b> <em>idea</em></span>
+  </div>
+  <p class="note"><span class="verTxt">Versione R34</span> · Spese condivise Dnl. App</p>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.ov.on{display:flex}.dlg{background:var(--bg);border-radius:20px;padding:22px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.dlg label{display:grid;gap:4px;font-size:14px;font-weight:600;margin-bottom:10px}
+.fr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) 44px;gap:8px;margin-bottom:8px;align-items:end}
+@media(max-width:520px){.fr{grid-template-columns:1fr 1fr}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:14px;display:none;gap:12px;align-items:center;z-index:10}
+.toast.on{display:flex}.toast button{background:transparent;color:inherit;text-decoration:underline}
+</style>
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dT">
+  <h2 id="dT">Impostazioni</h2>
+  <label style="margin-bottom:12px">Lingua<select id="sLang"></select></label>
+  <label>Profilo<select id="sProf"><option value="family">Famiglia</option><option value="separated">Separati</option></select></label>
+  <div class="grid" style="grid-template-columns:1fr 1fr"><label>Nome persona 1<input id="sA"></label><label>Nome persona 2<input id="sB"></label></div>
+  <label id="sCW" hidden>Nome persona 3 (facoltativo)<input id="sC"></label>
+  <label style="margin-top:10px">Codice di accesso (4–8 cifre, vuoto = nessun codice)<input id="sPin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" placeholder="Lascia vuoto per non cambiarlo"></label>
+  <label style="display:flex;align-items:center;gap:8px;font-size:14px;margin-top:-4px"><input id="sPinOff" type="checkbox" style="width:22px;min-height:22px"> Togli il codice di accesso</label>
+  <label class="sepOnly" style="margin-top:10px">Giorno del mese in cui si salda (1–28)<input id="sDue" type="number" min="1" max="28" inputmode="numeric" placeholder="Es. 5"></label>
+  <h2 style="margin-top:14px">Spese fisse mensili</h2>
+  <p id="sFixP" class="mute" style="margin-top:0;font-size:14px">Ad esempio l'assegno di mantenimento stabilito dal tribunale. Valgono ogni mese a partire da quello in cui le aggiungi.</p>
+  <div id="sFixed"></div>
+  <button type="button" id="sAddF">+ Aggiungi spesa fissa</button>
+  <h2 style="margin-top:14px">Copia di sicurezza</h2>
+  <p class="mute" style="margin-top:0;font-size:14px">Salva in un file .dnl tutte le spese, le spese fisse, le note, i saldi, le ricevute e i documenti allegati, più le tue spese personali. Il codice di accesso non viene salvato. «Importa dati» rilegge un file salvato.</p>
+  <button type="button" id="sExport" style="width:100%">Esporta tutti i dati</button>
+  <button type="button" id="sImport" style="width:100%;margin-top:8px">Importa dati</button><input id="sImpFile" type="file" accept=".dnl,.json,application/json" hidden>
+  <h2 style="margin-top:14px">Istruzioni</h2>
+  <h2 style="margin-top:20px">Condivisione e salvataggio</h2>
+  <label>Dove salvare i dati<select id="sStore"><option value="local">Sul telefono</option><option value="online">Sul telefono e online (copia di sicurezza)</option></select></label>
+  <p id="sStoreNote" class="mute" style="font-size:14px;margin:6px 0 10px"></p>
+  <div id="sPers"><p class="mute" style="font-size:14px;margin:0 0 8px">Ora usi l'app da solo. Puoi condividere le spese con un'altra persona senza perdere nulla.</p><button type="button" id="sToShared" style="width:100%">Passa all'uso condiviso</button></div>
+  <div id="sShared" hidden>
+    <p class="mute" style="font-size:14px;margin:0 0 8px">L'altra persona entra con questo codice e vede le stesse spese.</p>
+    <div style="display:flex;gap:8px;align-items:center"><b id="sCodeX" style="font-size:20px;letter-spacing:.06em;flex:1;overflow-wrap:anywhere"></b><button type="button" id="sCopyX">Copia</button></div>
+    <button type="button" id="inviteBtn" style="width:100%;margin-top:10px;background:#25d366;color:#fff">Invita l'altra persona (WhatsApp + PDF)</button>
+    <button type="button" id="sLeaveX" style="width:100%;margin-top:8px;color:var(--b)">Esci da questo registro</button>
+  </div>
+  <div style="height:10px"></div>
+  <button type="button" id="sGuide" style="width:100%">Scarica le istruzioni</button>
+  <div style="display:flex;gap:8px;margin-top:18px"><button id="sClose" style="flex:1">Annulla</button><button id="sSave" class="primary" style="flex:2;margin:0">Salva</button></div>
+<div class="labrow" style="margin-top:18px">
+  <div class="lab" aria-label="Dnl. Lab idea">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 8v6.5L7.5 23a2 2 0 0 0 1.8 3h13.4a2 2 0 0 0 1.8-3L20 14.5V8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10.5 8h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="21" r="2.3" fill="#ff5a1f"/></svg>
+    <span><b>Dnl<i>.</i> Lab</b> <em>idea</em></span>
+  </div>
+  <p class="note"><span class="verTxt">Versione R34</span> · Spese condivise Dnl. App</p>
+</div>
+</div></div>
+<div class="ov" id="impOv"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="impT"><h2 id="impT"></h2><p id="impM" style="margin:0"></p><div id="impBtns" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"></div></div></div>
+<div class="ov" id="saldoOv"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="saldoT">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px"><h2 id="saldoT" style="margin:0;font-size:24px"><span id="saldoK">Saldo finale</span> · <span id="saldoM"></span></h2><button id="saldoClose" aria-label="Chiudi">✕</button></div>
+<style>
+.hero{background:var(--card);border-radius:22px;padding:clamp(20px,3vw,32px);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+.verdict{font-size:clamp(32px,6vw,52px);font-weight:800;line-height:1.05;margin:6px 0 8px}
+.scale{display:flex;height:18px;border-radius:9px;overflow:hidden;background:var(--line);margin:18px 0 8px}
+.scale div{transition:width .5s}
+.legend{display:flex;justify-content:space-between;gap:8px;font-size:14px;flex-wrap:wrap}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+.fg{background:var(--bg);border-radius:14px;padding:12px 14px}.fg b{display:block;font-size:22px}.fg span{font-size:13px;color:var(--mute)}
+.break{font-size:14px;margin-top:10px}
+@media(max-width:720px){.hero{grid-template-columns:1fr}}
+</style>
+<p id="saldoNote" style="margin:0 0 12px;padding:10px 14px;border-radius:12px;background:var(--bS);font-size:14px" hidden></p>
+<section class="hero" aria-live="polite">
+  <div>
+    <div class="mute" id="heroLbl">Saldo del mese</div>
+    <div class="verdict" id="verdict">—</div>
+    <div id="breakdown" class="break mute"></div>
+    <div class="scale"><div id="barA" style="background:var(--a);width:50%"></div><div id="barB" style="background:var(--b);width:50%"></div><div id="barC" style="background:var(--c);width:0"></div></div>
+    <div class="legend"><span id="legA"></span><span id="legB"></span><span id="legC"></span></div>
+  </div>
+  <div class="figs" id="figs"></div>
+</section>
+
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px"><button id="pdfBtn" class="primary" style="margin:0">Condividi PDF</button><button id="copy">Copia testo</button></div>
+</div></div>
+<div id="gate" style="position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px">
+  <div style="max-width:340px;width:100%;text-align:center">
+    <h2 style="font-size:26px">Spese condivise Dnl. App</h2>
+    <p class="mute">Inserisci il codice di accesso</p>
+    <input id="gPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" style="text-align:center;font-size:28px;letter-spacing:.3em;min-height:56px">
+    <p id="gErr" style="color:var(--b);min-height:1.5em"></p>
+    <button type="button" id="gOk" class="primary" style="width:100%">Entra</button>
+  </div>
+</div>
+<div id="setupX" style="position:fixed;inset:0;z-index:30;background:var(--bg);display:none;overflow:auto;padding:24px">
+  <div style="max-width:400px;width:100%;margin:0 auto;padding-top:4vh">
+    <div style="text-align:right"><select id="suLang" style="width:auto;min-height:40px"></select></div>
+    <h2 style="font-size:28px;margin-bottom:10px">Spese condivise <span style="font-size:.55em;color:var(--mute)">Dnl. App</span></h2>
+    <div id="suChoose">
+      <p>Come vuoi usare l'app?</p>
+      <button type="button" id="suPers" style="width:100%;text-align:left;padding:14px 16px;margin-bottom:10px"><b style="display:block;font-size:18px">Uso personale</b><span class="mute" style="font-size:14px">Da solo: le spese restano nel tuo telefono.</span></button>
+      <button type="button" id="suFam" style="width:100%;text-align:left;padding:14px 16px;margin-bottom:10px"><b style="display:block;font-size:18px">Famiglia</b><span class="mute" style="font-size:14px">Per chi vive insieme: quanto ha speso ognuno.</span></button>
+      <button type="button" id="suSep" style="width:100%;text-align:left;padding:14px 16px"><b style="display:block;font-size:18px">Separati</b><span class="mute" style="font-size:14px">Separati o divorziati: saldo, conferme e spese fisse del tribunale.</span></button>
+      <button type="button" id="suGuide" style="width:100%;margin-top:18px">Scarica le istruzioni</button>
+    </div>
+    <div id="suShared" hidden>
+      <label>Profilo<select id="suProf"><option value="family">Famiglia</option><option value="separated">Separati</option></select></label>
+      <p>Genera il codice del registro, poi invialo all'altra persona.</p>
+      <div id="suGenW"><button type="button" id="suGen" class="primary" style="width:100%">Genera codice</button></div>
+      <div id="suCustomW" style="margin-top:14px"><label>Oppure scrivi un codice tuo (almeno 8 caratteri)<input id="suCustom" autocapitalize="characters" autocomplete="off"></label><button type="button" id="suUseCustom" style="width:100%;margin-top:8px">Usa il mio codice</button></div>
+      <div id="suCodeBox" hidden style="margin-top:14px">
+        <div class="mute" style="font-size:14px">Codice del registro</div>
+        <b id="suCodeShow" style="display:block;font-size:26px;letter-spacing:.08em;margin:4px 0 12px;overflow-wrap:anywhere"></b>
+        <button type="button" id="suSend" class="primary" style="width:100%">Invia l'invito</button>
+        <button type="button" id="suNoSend" style="width:100%;margin-top:8px">Entra senza inviare</button>
+      </div>
+      <div id="suJoinW" style="margin-top:22px"><div style="font-weight:600;margin-bottom:6px">Hai già un codice?</div>
+        <div style="display:flex;gap:8px"><input id="suCode" style="min-width:0;flex:1" placeholder="Es. K7QM-4XPA-9R2T" autocapitalize="characters" autocomplete="off"><button type="button" id="suJoin" style="flex-shrink:0">Entra</button></div></div>
+    </div>
+    <p id="suErr" style="color:var(--b);min-height:1.5em;margin:10px 0 0"></p>
+    <p id="suOk" style="color:var(--ok);margin:0"></p>
+    <button type="button" id="suBack" hidden style="margin-top:8px">‹ Indietro</button>
+    <p class="mute" style="font-size:13px;margin-top:20px"><span class="verTxt">Versione R34</span> · Dnl. Lab idea · dnl.lab.idea@gmail.com</p>
+  </div>
+</div>
+<div class="ov" id="persNoteX" style="z-index:40"><div class="dlg"><h2>Uso personale attivo</h2><p>Le tue spese restano nel telefono. Quando vuoi condividerle con un'altra persona, vai in Impostazioni e tocca «Passa all'uso condiviso».</p><button type="button" id="persNoteOk" class="primary" style="width:100%">Ho capito</button></div></div>
+<div id="lockX" style="position:fixed;inset:0;z-index:31;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px">
+  <div style="max-width:380px;width:100%;text-align:center">
+    <h2 style="font-size:26px">La prova gratuita è finita</h2>
+    <p>Hai usato Spese condivise Dnl. App per 3 mesi. Per continuare, sbloccala con un acquisto una tantum: si paga una volta sola, niente abbonamento.</p>
+    <button type="button" id="lkBuy" class="primary" style="width:100%;min-height:56px;font-size:18px"><span>Sblocca l'app</span> · <span id="lkPrice">1,00 €</span></button>
+    <p id="lkErr" style="color:var(--b);min-height:1.5em"></p>
+    <p class="mute" style="font-size:13px">Pagamento gestito da Google Play. Assistenza: dnl.lab.idea@gmail.com</p>
+  </div>
+</div>
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Annulla</button></div>
+
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TX={" e ":{"en":" and ","es":" y ","de":" und ","fr":" et "}," ✓ chiuso":{"en":" ✓ closed","es":" ✓ cerrado","de":" ✓ abgeschlossen","fr":" ✓ clos"}," ✓ pagato":{"en":" ✓ paid","es":" ✓ pagado","de":" ✓ bezahlt","fr":" ✓ payé"},"(confermata)":{"en":"(confirmed)","es":"(confirmado)","de":"(bestätigt)","fr":"(confirmée)"},"(contestata)":{"en":"(disputed)","es":"(disputado)","de":"(beanstandet)","fr":"(contestée)"},"2. Segna come pagato":{"en":"2. Mark as paid","es":"2. Marcar como pagado","de":"2. Als bezahlt markieren","fr":"2. Marquer comme payé"},"3. Avvisa con WhatsApp qui sotto, oppure tocca {b} in basso per condividere il PDF.":{"en":"3. Notify via WhatsApp below, or tap {b} at the bottom to share the PDF.","es":"3. Avisa por WhatsApp aquí abajo, o toca {b} abajo para compartir el PDF.","de":"3. Benachrichtige unten per WhatsApp oder tippe unten auf {b}, um das PDF zu teilen.","fr":"3. Prévenez par WhatsApp ci-dessous, ou touchez {b} en bas pour partager le PDF."},"A carico di {n}: {m}":{"en":"Borne by {n}: {m}","es":"A cargo de {n}: {m}","de":"Zu Lasten von {n}: {m}","fr":"À la charge de {n} : {m}"},"Aggiungi nota":{"en":"Add note","es":"Añadir nota","de":"Notiz hinzufügen","fr":"Ajouter une note"},"Aggiungi spesa":{"en":"Add expense","es":"Añadir gasto","de":"Ausgabe hinzufügen","fr":"Ajouter la dépense"},"Aggiungi spesa personale":{"en":"Add personal expense","es":"Añadir gasto personal","de":"Persönliche Ausgabe hinzufügen","fr":"Ajouter la dépense personnelle"},"Allegare file non è disponibile con questo accesso.":{"en":"Attaching files is not available with this access.","es":"Adjuntar archivos no está disponible con este acceso.","de":"Mit diesem Zugang können keine Dateien angehängt werden.","fr":"Joindre des fichiers n'est pas disponible avec cet accès."},"Annulla":{"en":"Cancel","es":"Cancelar","de":"Abbrechen","fr":"Annuler"},"Annulla conferma":{"en":"Undo confirmation","es":"Anular confirmación","de":"Bestätigung widerrufen","fr":"Annuler la confirmation"},"Annulla «pagato»":{"en":"Undo “paid”","es":"Anular «pagado»","de":"«Bezahlt» widerrufen","fr":"Annuler « payé »"},"Apri Spese condivise Dnl. App, tocca «Saldo finale» e salda i conti del mese.":{"en":"Open Spese condivise Dnl. App, tap “Final balance” and settle the month's accounts.","es":"Abre Spese condivise Dnl. App, toca «Saldo final» y salda las cuentas del mes.","de":"Öffne Spese condivise Dnl. App, tippe auf „Endsaldo“ und begleiche die Monatsabrechnung.","fr":"Ouvrez Spese condivise Dnl. App, touchez « Solde final » et réglez les comptes du mois."},"Apri l'app con il tuo account per salvare.":{"en":"Open the app with your account to save.","es":"Abre la app con tu cuenta para guardar.","de":"Öffne die App mit deinem Konto, um zu speichern.","fr":"Ouvrez l'application avec votre compte pour enregistrer."},"Apri l'app dal browser per salvare il PDF.":{"en":"Open the app in the browser to save the PDF.","es":"Abre la app en el navegador para guardar el PDF.","de":"Öffne die App im Browser, um das PDF zu speichern.","fr":"Ouvrez l'application dans le navigateur pour enregistrer le PDF."},"Apri l'app dal browser per salvare il file.":{"en":"Open the app in the browser to save the file.","es":"Abre la app en el navegador para guardar el archivo.","de":"Öffne die App im Browser, um die Datei zu speichern.","fr":"Ouvrez l'application dans le navigateur pour enregistrer le fichier."},"Apri ›":{"en":"Open ›","es":"Abrir ›","de":"Öffnen ›","fr":"Ouvrir ›"},"Assegno di mantenimento":{"en":"Maintenance payment","es":"Pensión de manutención","de":"Unterhaltszahlung","fr":"Pension alimentaire"},"Attendi un attimo e riprova.":{"en":"Wait a moment and try again.","es":"Espera un momento e inténtalo de nuevo.","de":"Warte einen Moment und versuche es erneut.","fr":"Patientez un instant et réessayez."},"Attiva notifiche":{"en":"Turn on notifications","es":"Activar notificaciones","de":"Benachrichtigungen aktivieren","fr":"Activer les notifications"},"Avvisa {n} su WhatsApp":{"en":"Notify {n} on WhatsApp","es":"Avisar a {n} por WhatsApp","de":"{n} per WhatsApp benachrichtigen","fr":"Prévenir {n} sur WhatsApp"},"CONFERMATO IL {d}":{"en":"CONFIRMED ON {d}","es":"CONFIRMADO EL {d}","de":"BESTÄTIGT AM {d}","fr":"CONFIRMÉ LE {d}"},"Caricamento del documento…":{"en":"Uploading the document…","es":"Subiendo el documento…","de":"Dokument wird hochgeladen …","fr":"Envoi du document…"},"Caricamento della ricevuta…":{"en":"Uploading the receipt…","es":"Subiendo el comprobante…","de":"Beleg wird hochgeladen …","fr":"Envoi du justificatif…"},"Caricamento non riuscito: riprova.":{"en":"Upload failed: try again.","es":"No se pudo subir: inténtalo de nuevo.","de":"Hochladen fehlgeschlagen: bitte erneut versuchen.","fr":"Échec de l'envoi : réessayez."},"Chi versa":{"en":"Who pays","es":"Quién paga","de":"Wer zahlt","fr":"Qui verse"},"Chiudi":{"en":"Close","es":"Cerrar","de":"Schließen","fr":"Fermer"},"Chiusa":{"en":"Closed","es":"Cerrado","de":"Geschlossen","fr":"Clos"},"Codice sbagliato, riprova.":{"en":"Wrong code, try again.","es":"Código incorrecto, inténtalo de nuevo.","de":"Falscher Code, bitte erneut versuchen.","fr":"Code incorrect, réessayez."},"Come si arriva al saldo":{"en":"How the balance is reached","es":"Cómo se llega al saldo","de":"So kommt der Saldo zustande","fr":"Comment on arrive au solde"},"Condivisa":{"en":"Shared","es":"Compartido","de":"Geteilt","fr":"Partagée"},"Conferma annullata.":{"en":"Confirmation undone.","es":"Confirmación anulada.","de":"Bestätigung widerrufen.","fr":"Confirmation annulée."},"Confermato da {n}":{"en":"Confirmed by {n}","es":"Confirmado por {n}","de":"Bestätigt von {n}","fr":"Confirmé par {n}"},"Confermo: ho ricevuto {m}":{"en":"I confirm: I received {m}","es":"Confirmo: he recibido {m}","de":"Bestätigt: Ich habe {m} erhalten","fr":"Je confirme : j'ai reçu {m}"},"Controlla e conferma":{"en":"Check and confirm","es":"Revisa y confirma","de":"Prüfen und bestätigen","fr":"Vérifier et confirmer"},"Controlla e conferma su Spese condivise Dnl. App: {u}":{"en":"Check and confirm in Spese condivise Dnl. App: {u}","es":"Revisa y confirma en Spese condivise Dnl. App: {u}","de":"Prüfen und bestätigen in Spese condivise Dnl. App: {u}","fr":"Vérifiez et confirmez dans Spese condivise Dnl. App : {u}"},"Copia non consentita su questo dispositivo.":{"en":"Copying is not allowed on this device.","es":"La copia no está permitida en este dispositivo.","de":"Kopieren ist auf diesem Gerät nicht erlaubt.","fr":"La copie n'est pas autorisée sur cet appareil."},"Creato il {d}":{"en":"Created on {d}","es":"Creado el {d}","de":"Erstellt am {d}","fr":"Créé le {d}"},"DA CONFERMARE":{"en":"TO BE CONFIRMED","es":"PENDIENTE DE CONFIRMAR","de":"ZU BESTÄTIGEN","fr":"À CONFIRMER"},"Da pagare":{"en":"To pay","es":"Por pagar","de":"Zu zahlen","fr":"À payer"},"Da versare":{"en":"To be paid","es":"Por abonar","de":"Noch einzuzahlen","fr":"À verser"},"Data":{"en":"Date","es":"Fecha","de":"Datum","fr":"Date"},"Dati importati.":{"en":"Data imported.","es":"Datos importados.","de":"Daten importiert.","fr":"Données importées."},"Dati importati. {n} allegati non recuperati.":{"en":"Data imported. {n} attachments could not be recovered.","es":"Datos importados. {n} adjuntos no se pudieron recuperar.","de":"Daten importiert. {n} Anhänge konnten nicht wiederhergestellt werden.","fr":"Données importées. {n} pièces jointes n'ont pas pu être récupérées."},"Descrizione":{"en":"Description","es":"Descripción","de":"Beschreibung","fr":"Description"},"Deve dare {m}":{"en":"Owes {m}","es":"Debe dar {m}","de":"Muss {m} zahlen","fr":"Doit {m}"},"Deve ricevere {m}":{"en":"Receives {m}","es":"Debe recibir {m}","de":"Bekommt {m}","fr":"Doit recevoir {m}"},"Di cui {x}.":{"en":"Of which {x}.","es":"De los cuales {x}.","de":"Davon {x}.","fr":"Dont {x}."},"Divisione":{"en":"Split","es":"División","de":"Aufteilung","fr":"Répartition"},"Documento":{"en":"Document","es":"Documento","de":"Dokument","fr":"Document"},"Documento allegato.":{"en":"Document attached.","es":"Documento adjuntado.","de":"Dokument angehängt.","fr":"Document joint."},"Documento tolto.":{"en":"Document removed.","es":"Documento quitado.","de":"Dokument entfernt.","fr":"Document retiré."},"Elimina nota":{"en":"Delete note","es":"Eliminar nota","de":"Notiz löschen","fr":"Supprimer la note"},"Elimina spesa":{"en":"Delete expense","es":"Eliminar gasto","de":"Ausgabe löschen","fr":"Supprimer la dépense"},"Errore di collegamento ai dati: ricarica la pagina.":{"en":"Data connection error: reload the page.","es":"Error de conexión con los datos: recarga la página.","de":"Fehler bei der Datenverbindung: Seite neu laden.","fr":"Erreur de connexion aux données : rechargez la page."},"Errore nella creazione del PDF.":{"en":"Error creating the PDF.","es":"Error al crear el PDF.","de":"Fehler beim Erstellen des PDF.","fr":"Erreur lors de la création du PDF."},"Es. «Non l'ho pagata perché…»":{"en":"E.g. “I didn't pay it because…”","es":"Ej. «No la pagué porque…»","de":"z. B. „Ich habe sie nicht bezahlt, weil …“","fr":"Ex. « Je ne l'ai pas payée parce que… »"},"File di un'altra applicazione":{"en":"File from another app","es":"Archivo de otra aplicación","de":"Datei einer anderen App","fr":"Fichier d'une autre application"},"File non riconosciuto":{"en":"File not recognised","es":"Archivo no reconocido","de":"Datei nicht erkannt","fr":"Fichier non reconnu"},"File non salvato: riprova.":{"en":"File not saved: try again.","es":"Archivo no guardado: inténtalo de nuevo.","de":"Datei nicht gespeichert: bitte erneut versuchen.","fr":"Fichier non enregistré : réessayez."},"File salvato. {n} allegati non scaricati.":{"en":"File saved. {n} attachments could not be downloaded.","es":"Archivo guardado. {n} adjuntos no se descargaron.","de":"Datei gespeichert. {n} Anhänge konnten nicht geladen werden.","fr":"Fichier enregistré. {n} pièces jointes n'ont pas pu être téléchargées."},"File salvato: conservalo in un posto sicuro.":{"en":"File saved: keep it somewhere safe.","es":"Archivo guardado: consérvalo en un lugar seguro.","de":"Datei gespeichert: bewahre sie an einem sicheren Ort auf.","fr":"Fichier enregistré : conservez-le en lieu sûr."},"File troppo grande (massimo 32 MB).":{"en":"File too large (maximum 32 MB).","es":"Archivo demasiado grande (máximo 32 MB).","de":"Datei zu groß (maximal 32 MB).","fr":"Fichier trop volumineux (32 Mo maximum)."},"Fissa":{"en":"Fixed","es":"Fijo","de":"Fix","fr":"Fixe"},"Fissa: {f} {m} {s}":{"en":"Fixed: {f} {m} {s}","es":"Fijo: {f} {m} {s}","de":"Fix: {f} {m} {s}","fr":"Fixe : {f} {m} {s}"},"Fisse da versare":{"en":"Fixed still to pay","es":"Fijos por abonar","de":"Fixkosten offen","fr":"Fixes à verser"},"Già pagata":{"en":"Already paid","es":"Ya pagada","de":"Bereits bezahlt","fr":"Déjà payée"},"Il codice deve avere da 4 a 8 cifre.":{"en":"The code must have 4 to 8 digits.","es":"El código debe tener de 4 a 8 cifras.","de":"Der Code muss 4 bis 8 Ziffern haben.","fr":"Le code doit comporter de 4 à 8 chiffres."},"Il file contiene {a} spese e {b} spese fisse. I dati con lo stesso codice verranno sostituiti, gli altri restano. Vuoi continuare?":{"en":"The file contains {a} expenses and {b} fixed expenses. Items with the same ID will be replaced, the others stay. Continue?","es":"El archivo contiene {a} gastos y {b} gastos fijos. Los datos con el mismo código se sustituirán, los demás se conservan. ¿Continuar?","de":"Die Datei enthält {a} Ausgaben und {b} Fixkosten. Einträge mit demselben Code werden ersetzt, die übrigen bleiben erhalten. Fortfahren?","fr":"Le fichier contient {a} dépenses et {b} dépenses fixes. Les données avec le même code seront remplacées, les autres restent. Continuer ?"},"Il mese non è ancora chiuso: il saldo finale si calcola dal {d}.":{"en":"The month is not closed yet: the final balance is calculated from {d}.","es":"El mes aún no está cerrado: el saldo final se calcula a partir del {d}.","de":"Der Monat ist noch nicht abgeschlossen: Der Endsaldo wird ab dem {d} berechnet.","fr":"Le mois n'est pas encore clos : le solde final se calcule à partir du {d}."},"Il mese non è ancora chiuso: questo è un saldo parziale. Il saldo finale si attiva il {a} e va pagato entro il {b}.":{"en":"The month is not closed yet: this is a partial balance. The final balance becomes available on {a} and is due by {b}.","es":"El mes aún no está cerrado: este es un saldo parcial. El saldo final se activa el {a} y debe pagarse antes del {b}.","de":"Der Monat ist noch nicht abgeschlossen: Dies ist ein Zwischensaldo. Der Endsaldo ist ab dem {a} verfügbar und bis zum {b} zu zahlen.","fr":"Le mois n'est pas encore clos : ceci est un solde provisoire. Le solde final est disponible le {a} et doit être payé avant le {b}."},"Il saldo spese scade {w}. {v}.":{"en":"The expenses balance is due {w}. {v}.","es":"El saldo de gastos vence {w}. {v}.","de":"Der Saldo ist {w} fällig. {v}.","fr":"Le solde des dépenses est dû {w}. {v}."},"Il salvataggio del PDF non è disponibile qui.":{"en":"Saving the PDF is not available here.","es":"Guardar el PDF no está disponible aquí.","de":"Das Speichern des PDF ist hier nicht verfügbar.","fr":"L'enregistrement du PDF n'est pas disponible ici."},"Il salvataggio del file non è disponibile qui.":{"en":"Saving the file is not available here.","es":"Guardar el archivo no está disponible aquí.","de":"Das Speichern der Datei ist hier nicht verfügbar.","fr":"L'enregistrement du fichier n'est pas disponible ici."},"Importa":{"en":"Import","es":"Importar","de":"Importieren","fr":"Importer"},"Importare i dati?":{"en":"Import the data?","es":"¿Importar los datos?","de":"Daten importieren?","fr":"Importer les données ?"},"Importazione in corso…":{"en":"Importing…","es":"Importando…","de":"Import läuft …","fr":"Importation en cours…"},"Importazione non riuscita: riprova.":{"en":"Import failed: try again.","es":"No se pudo importar: inténtalo de nuevo.","de":"Import fehlgeschlagen: bitte erneut versuchen.","fr":"Échec de l'importation : réessayez."},"Importo":{"en":"Amount","es":"Importe","de":"Betrag","fr":"Montant"},"Impostazioni salvate.":{"en":"Settings saved.","es":"Ajustes guardados.","de":"Einstellungen gespeichert.","fr":"Réglages enregistrés."},"In attesa che {n} controlli":{"en":"Waiting for {n} to check","es":"Esperando a que {n} revise","de":"Wartet auf Prüfung durch {n}","fr":"En attente du contrôle de {n}"},"In attesa che {n} segni il pagamento.":{"en":"Waiting for {n} to mark the payment.","es":"Esperando a que {n} marque el pago.","de":"Wartet darauf, dass {n} die Zahlung markiert.","fr":"En attente que {n} marque le paiement."},"In attesa della conferma di {n}.":{"en":"Waiting for confirmation from {n}.","es":"Esperando la confirmación de {n}.","de":"Wartet auf Bestätigung von {n}.","fr":"En attente de la confirmation de {n}."},"Inserisci un importo valido.":{"en":"Enter a valid amount.","es":"Introduce un importe válido.","de":"Gib einen gültigen Betrag ein.","fr":"Saisissez un montant valide."},"Istruzioni Spese condivise Dnl. App.pdf":{"en":"Instructions Spese condivise Dnl. App.pdf","es":"Instrucciones Spese condivise Dnl. App.pdf","de":"Anleitung Spese condivise Dnl. App.pdf","fr":"Instructions Spese condivise Dnl. App.pdf"},"Istruzioni per l'uso":{"en":"Instructions for use","es":"Instrucciones de uso","de":"Bedienungsanleitung","fr":"Mode d'emploi"},"Mese chiuso: la spesa è bloccata. Usa «Aggiungi nota» sotto la spesa.":{"en":"Month closed: the expense is locked. Use “Add note” under the expense.","es":"Mes cerrado: el gasto está bloqueado. Usa «Añadir nota» debajo del gasto.","de":"Monat abgeschlossen: Die Ausgabe ist gesperrt. Nutze „Notiz hinzufügen“ unter der Ausgabe.","fr":"Mois clos : la dépense est verrouillée. Utilisez « Ajouter une note » sous la dépense."},"Mese chiuso: puoi solo aggiungere una nota.":{"en":"Month closed: you can only add a note.","es":"Mes cerrado: solo puedes añadir una nota.","de":"Monat abgeschlossen: Du kannst nur eine Notiz hinzufügen.","fr":"Mois clos : vous pouvez seulement ajouter une note."},"Modifica":{"en":"Edit","es":"Editar","de":"Bearbeiten","fr":"Modifier"},"Modifica spesa":{"en":"Edit expense","es":"Editar gasto","de":"Ausgabe bearbeiten","fr":"Modifier la dépense"},"Modifica spesa personale":{"en":"Edit personal expense","es":"Editar gasto personal","de":"Persönliche Ausgabe bearbeiten","fr":"Modifier la dépense personnelle"},"Nessun importo in sospeso questo mese.":{"en":"No amount outstanding this month.","es":"Ningún importe pendiente este mes.","de":"Diesen Monat ist nichts offen.","fr":"Aucun montant en attente ce mois-ci."},"Nessuna nota per questo mese.":{"en":"No notes for this month.","es":"Ninguna nota para este mes.","de":"Keine Notizen für diesen Monat.","fr":"Aucune note pour ce mois."},"Nessuna ricevuta allegata.":{"en":"No receipt attached.","es":"Ningún comprobante adjunto.","de":"Kein Beleg angehängt.","fr":"Aucun justificatif joint."},"Nessuna spesa fissa personale.":{"en":"No personal fixed expenses.","es":"Ningún gasto fijo personal.","de":"Keine persönlichen Fixkosten.","fr":"Aucune dépense fixe personnelle."},"Nessuna spesa fissa.":{"en":"No fixed expenses.","es":"Ningún gasto fijo.","de":"Keine Fixkosten.","fr":"Aucune dépense fixe."},"Nessuna spesa fissa. Aggiungile da Impostazioni (es. assegno di mantenimento).":{"en":"No fixed expenses. Add them in Settings (e.g. maintenance payment).","es":"Ningún gasto fijo. Añádelos en Ajustes (p. ej. pensión de manutención).","de":"Keine Fixkosten. Füge sie in den Einstellungen hinzu (z. B. Unterhaltszahlung).","fr":"Aucune dépense fixe. Ajoutez-en dans les Réglages (ex. pension alimentaire)."},"Nessuna spesa personale questo mese.":{"en":"No personal expenses this month.","es":"Ningún gasto personal este mes.","de":"Diesen Monat keine persönlichen Ausgaben.","fr":"Aucune dépense personnelle ce mois-ci."},"Nessuna spesa questo mese.":{"en":"No expenses this month.","es":"Ningún gasto este mes.","de":"Diesen Monat keine Ausgaben.","fr":"Aucune dépense ce mois-ci."},"Nessuna spesa registrata in questo mese.":{"en":"No expenses recorded this month.","es":"Ningún gasto registrado este mes.","de":"Diesen Monat wurden keine Ausgaben erfasst.","fr":"Aucune dépense enregistrée ce mois-ci."},"Nome":{"en":"Name","es":"Nombre","de":"Name","fr":"Nom"},"Non controllata":{"en":"Not checked","es":"Sin revisar","de":"Nicht geprüft","fr":"Non vérifiée"},"Non salvato: hai l'app in sola lettura. Chiedi a chi l'ha creata di invitarti con la tua email e il permesso di modifica.":{"en":"Not saved: you have read-only access. Ask whoever created the app to invite you with your email and edit permission.","es":"No guardado: tienes la app en solo lectura. Pide a quien la creó que te invite con tu correo y permiso de edición.","de":"Nicht gespeichert: Du hast nur Lesezugriff. Bitte den Ersteller, dich mit deiner E-Mail und Bearbeitungsrecht einzuladen.","fr":"Non enregistré : vous avez l'application en lecture seule. Demandez à son créateur de vous inviter avec votre e-mail et l'autorisation de modifier."},"Non si possono aggiungere spese ai mesi passati.":{"en":"Expenses cannot be added to past months.","es":"No se pueden añadir gastos a meses pasados.","de":"Zu vergangenen Monaten können keine Ausgaben hinzugefügt werden.","fr":"Impossible d'ajouter des dépenses aux mois passés."},"Non sincronizzato: apri l'app dal link di Claude con il tuo account per salvare i dati.":{"en":"Not synced: open the app from the Claude link with your account to save data.","es":"No sincronizado: abre la app desde el enlace de Claude con tu cuenta para guardar los datos.","de":"Nicht synchronisiert: Öffne die App über den Claude-Link mit deinem Konto, um Daten zu speichern.","fr":"Non synchronisé : ouvrez l'application depuis le lien Claude avec votre compte pour enregistrer les données."},"Nota":{"en":"Note","es":"Nota","de":"Notiz","fr":"Note"},"Nota aggiunta alla spesa.":{"en":"Note added to the expense.","es":"Nota añadida al gasto.","de":"Notiz zur Ausgabe hinzugefügt.","fr":"Note ajoutée à la dépense."},"Nota aggiunta.":{"en":"Note added.","es":"Nota añadida.","de":"Notiz hinzugefügt.","fr":"Note ajoutée."},"Nota eliminata.":{"en":"Note deleted.","es":"Nota eliminada.","de":"Notiz gelöscht.","fr":"Note supprimée."},"Note e osservazioni":{"en":"Notes and remarks","es":"Notas y observaciones","de":"Notizen und Anmerkungen","fr":"Notes et remarques"},"Note sulle spese":{"en":"Notes on expenses","es":"Notas sobre los gastos","de":"Notizen zu den Ausgaben","fr":"Notes sur les dépenses"},"Notifiche attive.":{"en":"Notifications on.","es":"Notificaciones activadas.","de":"Benachrichtigungen aktiv.","fr":"Notifications activées."},"Notifiche non consentite.":{"en":"Notifications not allowed.","es":"Notificaciones no permitidas.","de":"Benachrichtigungen nicht erlaubt.","fr":"Notifications non autorisées."},"Nuova spesa":{"en":"New expense","es":"Nuevo gasto","de":"Neue Ausgabe","fr":"Nouvelle dépense"},"Nuova spesa personale":{"en":"New personal expense","es":"Nuevo gasto personal","de":"Neue persönliche Ausgabe","fr":"Nouvelle dépense personnelle"},"Nuovo tasto":{"en":"New button","es":"Nuevo botón","de":"Neue Taste","fr":"Nouveau bouton"},"PAGATO IL {d}":{"en":"PAID ON {d}","es":"PAGADO EL {d}","de":"BEZAHLT AM {d}","fr":"PAYÉ LE {d}"},"PDF non salvato: riprova.":{"en":"PDF not saved: try again.","es":"PDF no guardado: inténtalo de nuevo.","de":"PDF nicht gespeichert: bitte erneut versuchen.","fr":"PDF non enregistré : réessayez."},"PDF pronto: ora puoi inviarlo.":{"en":"PDF ready: you can now send it.","es":"PDF listo: ya puedes enviarlo.","de":"PDF fertig: Du kannst es jetzt senden.","fr":"PDF prêt : vous pouvez maintenant l'envoyer."},"Pagamento annullato.":{"en":"Payment cancelled.","es":"Pago anulado.","de":"Zahlung widerrufen.","fr":"Paiement annulé."},"Pagamento del saldo di {m}":{"en":"Balance payment for {m}","es":"Pago del saldo de {m}","de":"Saldozahlung für {m}","fr":"Paiement du solde de {m}"},"Pagamento saldo di {m} effettuato":{"en":"Balance payment for {m} made","es":"Pago del saldo de {m} realizado","de":"Saldozahlung für {m} erfolgt","fr":"Paiement du solde de {m} effectué"},"Pagamento saldo di {m} effettuato il {d}":{"en":"Balance payment for {m} made on {d}","es":"Pago del saldo de {m} realizado el {d}","de":"Saldozahlung für {m} am {d} erfolgt","fr":"Paiement du solde de {m} effectué le {d}"},"Pagata":{"en":"Paid","es":"Pagada","de":"Bezahlt","fr":"Payée"},"Pagata da":{"en":"Paid by","es":"Pagado por","de":"Bezahlt von","fr":"Payée par"},"Pagato da {n}":{"en":"Paid by {n}","es":"Pagado por {n}","de":"Bezahlt von {n}","fr":"Payé par {n}"},"Pagato da {n} il {d}":{"en":"Paid by {n} on {d}","es":"Pagado por {n} el {d}","de":"Bezahlt von {n} am {d}","fr":"Payé par {n} le {d}"},"Per categoria":{"en":"By category","es":"Por categoría","de":"Nach Kategorie","fr":"Par catégorie"},"Preparo il file…":{"en":"Preparing the file…","es":"Preparando el archivo…","de":"Datei wird vorbereitet …","fr":"Préparation du fichier…"},"Prima scegli chi sei nella sezione Note.":{"en":"First choose who you are in the Notes section.","es":"Primero elige quién eres en la sección Notas.","de":"Wähle zuerst im Bereich Notizen aus, wer du bist.","fr":"Choisissez d'abord qui vous êtes dans la section Notes."},"Prima scegli chi sei.":{"en":"First choose who you are.","es":"Primero elige quién eres.","de":"Wähle zuerst aus, wer du bist.","fr":"Choisissez d'abord qui vous êtes."},"Promemoria nel calendario":{"en":"Calendar reminder","es":"Recordatorio en el calendario","de":"Erinnerung im Kalender","fr":"Rappel dans l'agenda"},"Può confermare o contestare solo {n}.":{"en":"Only {n} can confirm or dispute.","es":"Solo {n} puede confirmar o disputar.","de":"Nur {n} kann bestätigen oder beanstanden.","fr":"Seul(e) {n} peut confirmer ou contester."},"Questo file non è una copia dati di {a}. Scegli il file giusto.":{"en":"This file is not a data backup of {a}. Choose the right file.","es":"Este archivo no es una copia de datos de {a}. Elige el archivo correcto.","de":"Diese Datei ist keine Datensicherung von {a}. Wähle die richtige Datei.","fr":"Ce fichier n'est pas une copie de données de {a}. Choisissez le bon fichier."},"Questo file è di {a}, non di {b}. Scegli il file giusto.":{"en":"This file belongs to {a}, not {b}. Choose the right file.","es":"Este archivo es de {a}, no de {b}. Elige el archivo correcto.","de":"Diese Datei gehört zu {a}, nicht zu {b}. Wähle die richtige Datei.","fr":"Ce fichier appartient à {a}, pas à {b}. Choisissez le bon fichier."},"Quota delle spese divise: {m}":{"en":"Share of split expenses: {m}","es":"Cuota de los gastos divididos: {m}","de":"Anteil an geteilten Ausgaben: {m}","fr":"Part des dépenses partagées : {m}"},"Quota spese condivise":{"en":"Share of shared expenses","es":"Cuota de gastos compartidos","de":"Anteil an gemeinsamen Ausgaben","fr":"Part des dépenses communes"},"Quota {n}":{"en":"{n} share","es":"Cuota {n}","de":"Anteil {n}","fr":"Part {n}"},"RICEVUTA ALLEGATA":{"en":"RECEIPT ATTACHED","es":"COMPROBANTE ADJUNTO","de":"BELEG ANGEHÄNGT","fr":"JUSTIFICATIF JOINT"},"Ricevuta":{"en":"Receipt","es":"Comprobante","de":"Beleg","fr":"Justificatif"},"Ricevuta allegata.":{"en":"Receipt attached.","es":"Comprobante adjuntado.","de":"Beleg angehängt.","fr":"Justificatif joint."},"Ricevuta allegata. Ora tocca «Segna come pagato».":{"en":"Receipt attached. Now tap “Mark as paid”.","es":"Comprobante adjuntado. Ahora toca «Marcar como pagado».","de":"Beleg angehängt. Tippe jetzt auf „Als bezahlt markieren“.","fr":"Justificatif joint. Touchez maintenant « Marquer comme payé »."},"Ricevuta tolta.":{"en":"Receipt removed.","es":"Comprobante quitado.","de":"Beleg entfernt.","fr":"Justificatif retiré."},"Ricevuto e confermato da {n} il {d}":{"en":"Received and confirmed by {n} on {d}","es":"Recibido y confirmado por {n} el {d}","de":"Erhalten und bestätigt von {n} am {d}","fr":"Reçu et confirmé par {n} le {d}"},"Ricezione confermata.":{"en":"Receipt confirmed.","es":"Recepción confirmada.","de":"Erhalt bestätigt.","fr":"Réception confirmée."},"Riepilogo copiato.":{"en":"Summary copied.","es":"Resumen copiado.","de":"Zusammenfassung kopiert.","fr":"Récapitulatif copié."},"Riepilogo {m}":{"en":"Summary {m}","es":"Resumen {m}","de":"Zusammenfassung {m}","fr":"Récapitulatif {m}"},"Rimuovi":{"en":"Remove","es":"Quitar","de":"Entfernen","fr":"Retirer"},"Rimuovi documento":{"en":"Remove document","es":"Quitar documento","de":"Dokument entfernen","fr":"Retirer le document"},"Rimuovi ricevuta":{"en":"Remove receipt","es":"Quitar comprobante","de":"Beleg entfernen","fr":"Retirer le justificatif"},"Rimuovi tasto":{"en":"Remove button","es":"Quitar botón","de":"Taste entfernen","fr":"Retirer le bouton"},"SPESO QUESTO MESE":{"en":"SPENT THIS MONTH","es":"GASTADO ESTE MES","de":"DIESEN MONAT AUSGEGEBEN","fr":"DÉPENSÉ CE MOIS-CI"},"Saldo chiuso ✓ {n} ha pagato {m}":{"en":"Balance settled ✓ {n} paid {m}","es":"Saldo cerrado ✓ {n} ha pagado {m}","de":"Saldo beglichen ✓ {n} hat {m} bezahlt","fr":"Solde clos ✓ {n} a payé {m}"},"Saldo di {m} chiuso:":{"en":"Balance for {m} settled:","es":"Saldo de {m} cerrado:","de":"Saldo für {m} beglichen:","fr":"Solde de {m} clos :"},"Saldo di {m} pagato":{"en":"Balance for {m} paid","es":"Saldo de {m} pagado","de":"Saldo für {m} bezahlt","fr":"Solde de {m} payé"},"Saldo finale":{"en":"Final balance","es":"Saldo final","de":"Endsaldo","fr":"Solde final"},"Saldo finale di {m} disponibile:":{"en":"Final balance for {m} available:","es":"Saldo final de {m} disponible:","de":"Endsaldo für {m} verfügbar:","fr":"Solde final de {m} disponible :"},"Saldo finale di {m}:":{"en":"Final balance for {m}:","es":"Saldo final de {m}:","de":"Endsaldo für {m}:","fr":"Solde final de {m} :"},"Saldo finale {m}.pdf":{"en":"Final balance {m}.pdf","es":"Saldo final {m}.pdf","de":"Endsaldo {m}.pdf","fr":"Solde final {m}.pdf"},"Saldo finale · {m}":{"en":"Final balance · {m}","es":"Saldo final · {m}","de":"Endsaldo · {m}","fr":"Solde final · {m}"},"Saldo parziale":{"en":"Partial balance","es":"Saldo parcial","de":"Zwischensaldo","fr":"Solde provisoire"},"Saldo parziale al {d}":{"en":"Partial balance as of {d}","es":"Saldo parcial al {d}","de":"Zwischensaldo zum {d}","fr":"Solde provisoire au {d}"},"Saldo spese condivise":{"en":"Shared expenses balance","es":"Saldo de gastos compartidos","de":"Saldo gemeinsamer Ausgaben","fr":"Solde des dépenses communes"},"Salva modifiche":{"en":"Save changes","es":"Guardar cambios","de":"Änderungen speichern","fr":"Enregistrer les modifications"},"Salvataggio annullato.":{"en":"Saving cancelled.","es":"Guardado cancelado.","de":"Speichern abgebrochen.","fr":"Enregistrement annulé."},"Salvataggio non riuscito.":{"en":"Could not save.","es":"No se pudo guardar.","de":"Speichern fehlgeschlagen.","fr":"Échec de l'enregistrement."},"Salvataggio non riuscito: controlla la connessione e riprova.":{"en":"Could not save: check your connection and try again.","es":"No se pudo guardar: comprueba la conexión e inténtalo de nuevo.","de":"Speichern fehlgeschlagen: Prüfe die Verbindung und versuche es erneut.","fr":"Échec de l'enregistrement : vérifiez la connexion et réessayez."},"Salvataggio non riuscito: riprova.":{"en":"Could not save: try again.","es":"No se pudo guardar: inténtalo de nuevo.","de":"Speichern fehlgeschlagen: bitte erneut versuchen.","fr":"Échec de l'enregistrement : réessayez."},"Scegli chi sei qui sotto, poi potrai confermare o contestare.":{"en":"Choose who you are below, then you can confirm or dispute.","es":"Elige quién eres abajo y luego podrás confirmar o disputar.","de":"Wähle unten aus, wer du bist; dann kannst du bestätigen oder beanstanden.","fr":"Choisissez qui vous êtes ci-dessous, puis vous pourrez confirmer ou contester."},"Scrivi il nome, es. affitto.":{"en":"Enter the name, e.g. rent.","es":"Escribe el nombre, p. ej. alquiler.","de":"Gib den Namen ein, z. B. Miete.","fr":"Saisissez le nom, ex. loyer."},"Scrivi l'importo di {n} e tocca Aggiungi.":{"en":"Enter the amount for {n} and tap Add.","es":"Escribe el importe de {n} y toca Añadir.","de":"Gib den Betrag für {n} ein und tippe auf Hinzufügen.","fr":"Saisissez le montant de {n} et touchez Ajouter."},"Scrivi la nota.":{"en":"Write the note.","es":"Escribe la nota.","de":"Schreibe die Notiz.","fr":"Écrivez la note."},"Segna come pagato (anche senza ricevuta)":{"en":"Mark as paid (even without a receipt)","es":"Marcar como pagado (aunque sin comprobante)","de":"Als bezahlt markieren (auch ohne Beleg)","fr":"Marquer comme payé (même sans justificatif)"},"Segnato come pagato: ora {n} deve confermare.":{"en":"Marked as paid: now {n} must confirm.","es":"Marcado como pagado: ahora {n} debe confirmar.","de":"Als bezahlt markiert: Jetzt muss {n} bestätigen.","fr":"Marqué comme payé : {n} doit maintenant confirmer."},"Siete pari":{"en":"You are even","es":"Estáis en paz","de":"Ihr seid quitt","fr":"Vous êtes à égalité"},"Siete pari: non c'è niente da pagare.":{"en":"You are even: nothing to pay.","es":"Estáis en paz: no hay nada que pagar.","de":"Ihr seid quitt: Es ist nichts zu zahlen.","fr":"Vous êtes à égalité : il n'y a rien à payer."},"Sincronizzato · i dati sono condivisi con chi ha il link":{"en":"Synced · data is shared with whoever has the link","es":"Sincronizado · los datos se comparten con quien tiene el enlace","de":"Synchronisiert · Die Daten werden mit allen geteilt, die den Link haben","fr":"Synchronisé · les données sont partagées avec les personnes disposant du lien"},"Sincronizzazione lenta: i dati compariranno appena disponibili.":{"en":"Slow sync: data will appear as soon as available.","es":"Sincronización lenta: los datos aparecerán en cuanto estén disponibles.","de":"Langsame Synchronisierung: Die Daten erscheinen, sobald sie verfügbar sind.","fr":"Synchronisation lente : les données apparaîtront dès qu'elles seront disponibles."},"Spesa aggiornata.":{"en":"Expense updated.","es":"Gasto actualizado.","de":"Ausgabe aktualisiert.","fr":"Dépense mise à jour."},"Spesa aggiunta nella colonna di {n}.":{"en":"Expense added to {n}'s column.","es":"Gasto añadido en la columna de {n}.","de":"Ausgabe in der Spalte von {n} hinzugefügt.","fr":"Dépense ajoutée dans la colonne de {n}."},"Spesa confermata.":{"en":"Expense confirmed.","es":"Gasto confirmado.","de":"Ausgabe bestätigt.","fr":"Dépense confirmée."},"Spesa contestata: se vuoi, spiega il motivo nelle note.":{"en":"Expense disputed: if you like, explain why in the notes.","es":"Gasto disputado: si quieres, explica el motivo en las notas.","de":"Ausgabe beanstandet: Erkläre den Grund gern in den Notizen.","fr":"Dépense contestée : si vous le souhaitez, expliquez pourquoi dans les notes."},"Spesa eliminata.":{"en":"Expense deleted.","es":"Gasto eliminado.","de":"Ausgabe gelöscht.","fr":"Dépense supprimée."},"Spesa fissa":{"en":"Fixed expense","es":"Gasto fijo","de":"Fixkosten","fr":"Dépense fixe"},"Spesa fissa aggiunta.":{"en":"Fixed expense added.","es":"Gasto fijo añadido.","de":"Fixkosten hinzugefügt.","fr":"Dépense fixe ajoutée."},"Spesa fissa rimossa.":{"en":"Fixed expense removed.","es":"Gasto fijo quitado.","de":"Fixkosten entfernt.","fr":"Dépense fixe retirée."},"Spesa personale aggiunta.":{"en":"Personal expense added.","es":"Gasto personal añadido.","de":"Persönliche Ausgabe hinzugefügt.","fr":"Dépense personnelle ajoutée."},"Spese condivise Dnl - copia dati {d}":{"en":"Spese condivise Dnl - data backup {d}","es":"Spese condivise Dnl - copia de datos {d}","de":"Spese condivise Dnl - Datensicherung {d}","fr":"Spese condivise Dnl - copie des données {d}"},"Spese del mese":{"en":"Expenses of the month","es":"Gastos del mes","de":"Ausgaben des Monats","fr":"Dépenses du mois"},"Spese di {n}":{"en":"{n}'s expenses","es":"Gastos de {n}","de":"Ausgaben von {n}","fr":"Dépenses de {n}"},"Spese fisse":{"en":"Fixed expenses","es":"Gastos fijos","de":"Fixkosten","fr":"Dépenses fixes"},"Spese parziali al {d}.pdf":{"en":"Partial expenses as of {d}.pdf","es":"Gastos parciales al {d}.pdf","de":"Zwischenausgaben zum {d}.pdf","fr":"Dépenses provisoires au {d}.pdf"},"Spese parziali · {m}":{"en":"Partial expenses · {m}","es":"Gastos parciales · {m}","de":"Zwischenausgaben · {m}","fr":"Dépenses provisoires · {m}"},"Spese personali":{"en":"Personal expenses","es":"Gastos personales","de":"Persönliche Ausgaben","fr":"Dépenses personnelles"},"Spese varie":{"en":"Various expenses","es":"Gastos varios","de":"Verschiedene Ausgaben","fr":"Dépenses diverses"},"Spese-personali-{m}.pdf":{"en":"Personal-expenses-{m}.pdf","es":"Gastos-personales-{m}.pdf","de":"Persoenliche-Ausgaben-{m}.pdf","fr":"Depenses-personnelles-{m}.pdf"},"Stato tolto.":{"en":"Status removed.","es":"Estado quitado.","de":"Status entfernt.","fr":"Statut retiré."},"Tasto rimosso.":{"en":"Button removed.","es":"Botón quitado.","de":"Taste entfernt.","fr":"Bouton retiré."},"Tasto «{n}» creato: resta salvato per le prossime volte.":{"en":"Button “{n}” created: it stays saved for next time.","es":"Botón «{n}» creado: queda guardado para la próxima vez.","de":"Taste „{n}“ erstellt: Sie bleibt für das nächste Mal gespeichert.","fr":"Bouton « {n} » créé : il reste enregistré pour la prochaine fois."},"Tipo di file non consentito.":{"en":"File type not allowed.","es":"Tipo de archivo no permitido.","de":"Dateityp nicht erlaubt.","fr":"Type de fichier non autorisé."},"Totale del mese":{"en":"Month total","es":"Total del mes","de":"Monatssumme","fr":"Total du mois"},"Totale spese":{"en":"Total expenses","es":"Total de gastos","de":"Summe der Ausgaben","fr":"Total des dépenses"},"Totale: {m}":{"en":"Total: {m}","es":"Total: {m}","de":"Summe: {m}","fr":"Total : {m}"},"Versione":{"en":"Version","es":"Versión","de":"Version","fr":"Version"},"Vuoi scaricare l'applicazione giusta?":{"en":"Do you want to download the right app?","es":"¿Quieres descargar la aplicación correcta?","de":"Möchtest du die richtige App herunterladen?","fr":"Voulez-vous télécharger la bonne application ?"},"a carico di {n}":{"en":"borne by {n}","es":"a cargo de {n}","de":"zu Lasten von {n}","fr":"à la charge de {n}"},"a metà":{"en":"split 50/50","es":"a medias","de":"halbe-halbe","fr":"à moitié"},"da pagare":{"en":"to pay","es":"por pagar","de":"zu zahlen","fr":"à payer"},"da versare":{"en":"to be paid","es":"por abonar","de":"noch einzuzahlen","fr":"à verser"},"domani":{"en":"tomorrow","es":"mañana","de":"morgen","fr":"demain"},"non in questo mese":{"en":"not this month","es":"no este mes","de":"nicht in diesem Monat","fr":"pas ce mois-ci"},"oggi":{"en":"today","es":"hoy","de":"heute","fr":"aujourd'hui"},"ogni anno a {m}":{"en":"every year in {m}","es":"cada año en {m}","de":"jedes Jahr im {m}","fr":"chaque année en {m}"},"ogni mese":{"en":"every month","es":"cada mes","de":"jeden Monat","fr":"chaque mois"},"pagata":{"en":"paid","es":"pagada","de":"bezahlt","fr":"payée"},"pagato":{"en":"paid","es":"pagado","de":"bezahlt","fr":"payé"},"pagato da {n}":{"en":"paid by {n}","es":"pagado por {n}","de":"bezahlt von {n}","fr":"payé par {n}"},"pagina {i} di {n}":{"en":"page {i} of {n}","es":"página {i} de {n}","de":"Seite {i} von {n}","fr":"page {i} sur {n}"},"quota di {a} su {b}":{"en":"share of {a} out of {b}","es":"cuota de {a} sobre {b}","de":"Anteil {a} von {b}","fr":"part de {a} sur {b}"},"ricevuta allegata":{"en":"receipt attached","es":"comprobante adjunto","de":"Beleg angehängt","fr":"justificatif joint"},"scaduto da {n} giorni":{"en":"overdue by {n} days","es":"vencido hace {n} días","de":"seit {n} Tagen überfällig","fr":"en retard de {n} jours"},"sei {n}?":{"en":"are you {n}?","es":"¿eres {n}?","de":"bist du {n}?","fr":"êtes-vous {n} ?"},"solo sua":{"en":"payer only","es":"solo de quien paga","de":"nur Zahler/in","fr":"payeur seul"},"tra {n} giorni":{"en":"in {n} days","es":"en {n} días","de":"in {n} Tagen","fr":"dans {n} jours"},"{a} dalle spese condivise":{"en":"{a} from shared expenses","es":"{a} de los gastos compartidos","de":"{a} aus gemeinsamen Ausgaben","fr":"{a} des dépenses communes"},"{a} deve pagare {m} a {c}.":{"en":"{a} must pay {m} to {c}.","es":"{a} debe pagar {m} a {c}.","de":"{a} muss {m} an {c} zahlen.","fr":"{a} doit payer {m} à {c}."},"{a} di spese varie · {b} di spese fisse":{"en":"{a} of various expenses · {b} of fixed expenses","es":"{a} de gastos varios · {b} de gastos fijos","de":"{a} verschiedene Ausgaben · {b} Fixkosten","fr":"{a} de dépenses diverses · {b} de dépenses fixes"},"{a} e {b} · creato il {d}":{"en":"{a} and {b} · created on {d}","es":"{a} y {b} · creado el {d}","de":"{a} und {b} · erstellt am {d}","fr":"{a} et {b} · créé le {d}"},"{a} versa a {b}":{"en":"{a} pays {b}","es":"{a} paga a {b}","de":"{a} zahlt an {b}","fr":"{a} verse à {b}"},"{d} deve {m} a {c}":{"en":"{d} owes {m} to {c}","es":"{d} debe {m} a {c}","de":"{d} schuldet {c} {m}","fr":"{d} doit {m} à {c}"},"{f}: {a} versa {m} a {b}":{"en":"{f}: {a} pays {m} to {b}","es":"{f}: {a} paga {m} a {b}","de":"{f}: {a} zahlt {m} an {b}","fr":"{f} : {a} verse {m} à {b}"},"{h} da pagare entro il {b} · {w}.":{"en":"{h} to be paid by {b} · {w}.","es":"{h} por pagar antes del {b} · {w}.","de":"{h} zu zahlen bis {b} · {w}.","fr":"{h} à payer avant le {b} · {w}."},"{h} da {n}, in attesa di conferma.":{"en":"{h} by {n}, awaiting confirmation.","es":"{h} por {n}, pendiente de confirmación.","de":"{h} von {n}, wartet auf Bestätigung.","fr":"{h} par {n}, en attente de confirmation."},"{h} dal {a}, da pagare entro il {b}. Fino ad allora c'è il saldo parziale.":{"en":"{h} from {a}, to be paid by {b}. Until then there is the partial balance.","es":"{h} desde el {a}, por pagar antes del {b}. Hasta entonces hay un saldo parcial.","de":"{h} ab {a}, zu zahlen bis {b}. Bis dahin gibt es den Zwischensaldo.","fr":"{h} à partir du {a}, à payer avant le {b}. D'ici là, il y a le solde provisoire."},"{h} il {d} da {n}":{"en":"{h} on {d} by {n}","es":"{h} el {d} por {n}","de":"{h} am {d} von {n}","fr":"{h} le {d} par {n}"},"{h} pagato e confermato.":{"en":"{h} paid and confirmed.","es":"{h} pagado y confirmado.","de":"{h} bezahlt und bestätigt.","fr":"{h} payé et confirmé."},"{m} dalle spese divise (a favore di {n})":{"en":"{m} from split expenses (in favour of {n})","es":"{m} de los gastos divididos (a favor de {n})","de":"{m} aus geteilten Ausgaben (zugunsten von {n})","fr":"{m} des dépenses partagées (en faveur de {n})"},"{m} di spese fisse ancora da versare":{"en":"{m} of fixed expenses still to pay","es":"{m} de gastos fijos aún por abonar","de":"{m} Fixkosten noch einzuzahlen","fr":"{m} de dépenses fixes encore à verser"},"{m} è un mese passato: qui non si possono aggiungere nuove spese. Le spese sono bloccate: su ognuna puoi solo aggiungere una nota.":{"en":"{m} is a past month: new expenses cannot be added here. Expenses are locked: on each one you can only add a note.","es":"{m} es un mes pasado: aquí no se pueden añadir gastos nuevos. Los gastos están bloqueados: en cada uno solo puedes añadir una nota.","de":"{m} ist ein vergangener Monat: Hier können keine neuen Ausgaben hinzugefügt werden. Die Ausgaben sind gesperrt: Bei jeder kannst du nur eine Notiz hinzufügen.","fr":"{m} est un mois passé : on ne peut plus y ajouter de dépenses. Les dépenses sont verrouillées : sur chacune, vous pouvez seulement ajouter une note."},"{n} ha pagato {p} di spese; la sua quota è {q}.":{"en":"{n} paid {p} in expenses; their share is {q}.","es":"{n} ha pagado {p} en gastos; su cuota es {q}.","de":"{n} hat {p} an Ausgaben bezahlt; der eigene Anteil beträgt {q}.","fr":"{n} a payé {p} de dépenses ; sa part est de {q}."},"{n} ha segnato come pagato il {d}.":{"en":"{n} marked it as paid on {d}.","es":"{n} lo marcó como pagado el {d}.","de":"{n} hat es am {d} als bezahlt markiert.","fr":"{n} l'a marqué comme payé le {d}."},"{p}% chi paga":{"en":"{p}% payer","es":"{p}% quien paga","de":"{p}% Zahler/in","fr":"{p}% payeur"},"€/mese":{"en":"€/month","es":"€/mes","de":"€/Monat","fr":"€/mois"},"✓ Confermata":{"en":"✓ Confirmed","es":"✓ Confirmado","de":"✓ Bestätigt","fr":"✓ Confirmée"},"✓ Confermata da {n}":{"en":"✓ Confirmed by {n}","es":"✓ Confirmado por {n}","de":"✓ Bestätigt von {n}","fr":"✓ Confirmée par {n}"},"✓ Pagata":{"en":"✓ Paid","es":"✓ Pagada","de":"✓ Bezahlt","fr":"✓ Payée"},"✗ Contestata":{"en":"✗ Disputed","es":"✗ Disputado","de":"✗ Beanstandet","fr":"✗ Contestée"},"✗ Contestata da {n}":{"en":"✗ Disputed by {n}","es":"✗ Disputado por {n}","de":"✗ Beanstandet von {n}","fr":"✗ Contestée par {n}"},"Connessione in corso…":{"en":"Connecting…","es":"Conectando…","de":"Verbindung wird hergestellt …","fr":"Connexion en cours…"},"Mese precedente":{"en":"Previous month","es":"Mes anterior","de":"Vorheriger Monat","fr":"Mois précédent"},"Mese successivo":{"en":"Next month","es":"Mes siguiente","de":"Nächster Monat","fr":"Mois suivant"},"Impostazioni":{"en":"Settings","es":"Ajustes","de":"Einstellungen","fr":"Réglages"},"Condivise":{"en":"Shared","es":"Compartidos","de":"Gemeinsam","fr":"Communes"},"Personali":{"en":"Personal","es":"Personales","de":"Persönlich","fr":"Personnelles"},"Sei in sola lettura.":{"en":"You have read-only access.","es":"Estás en solo lectura.","de":"Du hast nur Lesezugriff.","fr":"Vous êtes en lecture seule."},"Puoi vedere spese e saldo, ma non aggiungere o modificare. Per farlo, chiedi a Daniel di invitarti con la tua email e il permesso di modifica, poi apri il link dall'invito.":{"en":"You can see expenses and balance, but not add or edit. To do so, ask Daniel to invite you with your email and edit permission, then open the link from the invitation.","es":"Puedes ver gastos y saldo, pero no añadir ni editar. Para hacerlo, pide a Daniel que te invite con tu correo y permiso de edición y abre el enlace de la invitación.","de":"Du kannst Ausgaben und Saldo sehen, aber nichts hinzufügen oder ändern. Bitte Daniel, dich mit deiner E-Mail und Bearbeitungsrecht einzuladen, und öffne dann den Link aus der Einladung.","fr":"Vous pouvez voir les dépenses et le solde, mais pas ajouter ni modifier. Pour cela, demandez à Daniel de vous inviter avec votre e-mail et l'autorisation de modifier, puis ouvrez le lien de l'invitation."},"Pagamento del saldo":{"en":"Balance payment","es":"Pago del saldo","de":"Saldozahlung","fr":"Paiement du solde"},"Chi sei tu?":{"en":"Who are you?","es":"¿Quién eres?","de":"Wer bist du?","fr":"Qui êtes-vous ?"},"1. Allega la ricevuta del bonifico":{"en":"1. Attach the transfer receipt","es":"1. Adjunta el comprobante de la transferencia","de":"1. Überweisungsbeleg anhängen","fr":"1. Joignez le justificatif du virement"},"📎 Allega foto o PDF del bonifico":{"en":"📎 Attach photo or PDF of the transfer","es":"📎 Adjunta foto o PDF de la transferencia","de":"📎 Foto oder PDF der Überweisung anhängen","fr":"📎 Joindre une photo ou un PDF du virement"},"Avvisa su WhatsApp":{"en":"Notify on WhatsApp","es":"Avisar por WhatsApp","de":"Per WhatsApp benachrichtigen","fr":"Prévenir sur WhatsApp"},"Importo €":{"en":"Amount €","es":"Importe €","de":"Betrag €","fr":"Montant €"},"Es. libri di scuola":{"en":"E.g. school books","es":"Ej. libros de texto","de":"z. B. Schulbücher","fr":"Ex. livres scolaires"},"Chi ha pagato":{"en":"Who paid","es":"Quién pagó","de":"Wer hat bezahlt","fr":"Qui a payé"},"Come si divide":{"en":"How it is split","es":"Cómo se divide","de":"Wie geteilt wird","fr":"Comment la répartir"},"Da dividere":{"en":"To split","es":"A repartir","de":"Zu teilen","fr":"À partager"},"Solo di chi paga":{"en":"Payer only","es":"Solo de quien paga","de":"Nur der Zahlende","fr":"Uniquement le payeur"},"Tutta dell'altro":{"en":"All the other's","es":"Todo del otro","de":"Ganz zu Lasten des anderen","fr":"Entièrement à l'autre"},"Quota a carico di":{"en":"Share borne by","es":"Cuota a cargo de","de":"Anteil zu Lasten von","fr":"Part à la charge de"},"Annulla modifica":{"en":"Cancel edit","es":"Cancelar edición","de":"Bearbeitung abbrechen","fr":"Annuler la modification"},"Spese fisse del tribunale":{"en":"Court-ordered fixed expenses","es":"Gastos fijos fijados por el tribunal","de":"Gerichtlich festgelegte Fixkosten","fr":"Dépenses fixes fixées par le tribunal"},"Le vedete tutti e due. Valgono per il mese che stai guardando.":{"en":"You both see them. They apply to the month you are viewing.","es":"Las veis los dos. Valen para el mes que estás viendo.","de":"Ihr seht sie beide. Sie gelten für den Monat, den du gerade ansiehst.","fr":"Vous les voyez tous les deux. Elles valent pour le mois affiché."},"Prima di scrivere: chi sei tu?":{"en":"Before writing: who are you?","es":"Antes de escribir: ¿quién eres?","de":"Bevor du schreibst: Wer bist du?","fr":"Avant d'écrire : qui êtes-vous ?"},"Scrivi un'osservazione, es. «La retta di gennaio la pago io, poi la dividiamo»":{"en":"Write a remark, e.g. “I'll pay January's fee, then we split it”","es":"Escribe una observación, p. ej. «La cuota de enero la pago yo y luego la dividimos»","de":"Schreibe eine Anmerkung, z. B. „Die Januar-Gebühr zahle ich, dann teilen wir sie“","fr":"Écrivez une remarque, ex. « Je paie les frais de janvier, puis on les partage »"},"Le spese personali sono visibili solo a te: chi apre l'app con un altro account vede le sue.":{"en":"Personal expenses are visible only to you: whoever opens the app with another account sees their own.","es":"Los gastos personales solo los ves tú: quien abra la app con otra cuenta verá los suyos.","de":"Persönliche Ausgaben sind nur für dich sichtbar: Wer die App mit einem anderen Konto öffnet, sieht seine eigenen.","fr":"Les dépenses personnelles ne sont visibles que par vous : qui ouvre l'application avec un autre compte voit les siennes."},"Serve per aggiungere qui la tua quota delle spese condivise.":{"en":"Needed to add your share of the shared expenses here.","es":"Sirve para añadir aquí tu cuota de los gastos compartidos.","de":"Nötig, um hier deinen Anteil an den gemeinsamen Ausgaben zu ergänzen.","fr":"Sert à ajouter ici votre part des dépenses communes."},"Speso questo mese":{"en":"Spent this month","es":"Gastado este mes","de":"Diesen Monat ausgegeben","fr":"Dépensé ce mois-ci"},"Condividi PDF delle spese personali":{"en":"Share PDF of personal expenses","es":"Compartir PDF de gastos personales","de":"PDF der persönlichen Ausgaben teilen","fr":"Partager le PDF des dépenses personnelles"},"Spese fisse personali":{"en":"Personal fixed expenses","es":"Gastos fijos personales","de":"Persönliche Fixkosten","fr":"Dépenses fixes personnelles"},"Affitto, mutuo, bollo, abbonamenti: le inserisci una volta e compaiono da sole ogni mese, o una volta l'anno.":{"en":"Rent, mortgage, car tax, subscriptions: enter them once and they appear by themselves every month, or once a year.","es":"Alquiler, hipoteca, impuesto del coche, suscripciones: los introduces una vez y aparecen solos cada mes o una vez al año.","de":"Miete, Hypothek, Kfz-Steuer, Abos: Einmal eingeben, und sie erscheinen automatisch jeden Monat oder einmal im Jahr.","fr":"Loyer, prêt, taxe auto, abonnements : saisissez-les une fois et ils apparaissent seuls chaque mois, ou une fois par an."},"Aggiungi veloce":{"en":"Quick add","es":"Añadir rápido","de":"Schnell hinzufügen","fr":"Ajout rapide"},"Nome del tasto, es. palestra":{"en":"Button name, e.g. gym","es":"Nombre del botón, p. ej. gimnasio","de":"Name der Taste, z. B. Fitnessstudio","fr":"Nom du bouton, ex. salle de sport"},"Crea tasto":{"en":"Create button","es":"Crear botón","de":"Taste erstellen","fr":"Créer le bouton"},"Es. affitto":{"en":"E.g. rent","es":"Ej. alquiler","de":"z. B. Miete","fr":"Ex. loyer"},"Ogni":{"en":"Every","es":"Cada","de":"Jeden","fr":"Chaque"},"mese":{"en":"month","es":"mes","de":"Monat","fr":"mois"},"anno":{"en":"year","es":"año","de":"Jahr","fr":"an"},"In quale mese":{"en":"In which month","es":"En qué mes","de":"In welchem Monat","fr":"Quel mois"},"+ Aggiungi spesa fissa personale":{"en":"+ Add personal fixed expense","es":"+ Añadir gasto fijo personal","de":"+ Persönliche Fixkosten hinzufügen","fr":"+ Ajouter une dépense fixe personnelle"},"Movimenti del mese":{"en":"Transactions of the month","es":"Movimientos del mes","de":"Buchungen des Monats","fr":"Mouvements du mois"},"Es. bolletta luce":{"en":"E.g. electricity bill","es":"Ej. factura de la luz","de":"z. B. Stromrechnung","fr":"Ex. facture d'électricité"},"Categoria":{"en":"Category","es":"Categoría","de":"Kategorie","fr":"Catégorie"},"Lingua":{"en":"Language","es":"Idioma","de":"Sprache","fr":"Langue"},"Nome persona 1":{"en":"Name of person 1","es":"Nombre de la persona 1","de":"Name von Person 1","fr":"Nom de la personne 1"},"Nome persona 2":{"en":"Name of person 2","es":"Nombre de la persona 2","de":"Name von Person 2","fr":"Nom de la personne 2"},"Codice di accesso (4–8 cifre, vuoto = nessun codice)":{"en":"Access code (4–8 digits, empty = no code)","es":"Código de acceso (4–8 cifras, vacío = sin código)","de":"Zugangscode (4–8 Ziffern, leer = kein Code)","fr":"Code d'accès (4–8 chiffres, vide = aucun code)"},"Lascia vuoto per non cambiarlo":{"en":"Leave empty to keep it","es":"Déjalo vacío para no cambiarlo","de":"Leer lassen, um ihn nicht zu ändern","fr":"Laissez vide pour ne pas le changer"},"Togli il codice di accesso":{"en":"Remove the access code","es":"Quitar el código de acceso","de":"Zugangscode entfernen","fr":"Supprimer le code d'accès"},"Giorno del mese in cui si salda (1–28)":{"en":"Day of the month to settle (1–28)","es":"Día del mes en que se salda (1–28)","de":"Tag im Monat, an dem abgerechnet wird (1–28)","fr":"Jour du mois du règlement (1–28)"},"Es. 5":{"en":"E.g. 5","es":"Ej. 5","de":"z. B. 5","fr":"Ex. 5"},"Spese fisse mensili":{"en":"Monthly fixed expenses","es":"Gastos fijos mensuales","de":"Monatliche Fixkosten","fr":"Dépenses fixes mensuelles"},"Ad esempio l'assegno di mantenimento stabilito dal tribunale. Valgono ogni mese a partire da quello in cui le aggiungi.":{"en":"For example the maintenance payment set by the court. They apply every month starting from the one in which you add them.","es":"Por ejemplo, la pensión de manutención fijada por el tribunal. Valen cada mes a partir del mes en que las añades.","de":"Zum Beispiel die vom Gericht festgelegte Unterhaltszahlung. Sie gelten jeden Monat ab dem Monat, in dem du sie hinzufügst.","fr":"Par exemple la pension alimentaire fixée par le tribunal. Elles valent chaque mois à partir de celui où vous les ajoutez."},"+ Aggiungi spesa fissa":{"en":"+ Add fixed expense","es":"+ Añadir gasto fijo","de":"+ Fixkosten hinzufügen","fr":"+ Ajouter une dépense fixe"},"Copia di sicurezza":{"en":"Backup","es":"Copia de seguridad","de":"Datensicherung","fr":"Sauvegarde"},"Salva in un file .dnl tutte le spese, le spese fisse, le note, i saldi, le ricevute e i documenti allegati, più le tue spese personali. Il codice di accesso non viene salvato. «Importa dati» rilegge un file salvato.":{"en":"Saves to a .dnl file all expenses, fixed expenses, notes, balances, receipts and attached documents, plus your personal expenses. The access code is not saved. “Import data” reads a saved file back.","es":"Guarda en un archivo .dnl todos los gastos, gastos fijos, notas, saldos, comprobantes y documentos adjuntos, más tus gastos personales. El código de acceso no se guarda. «Importar datos» vuelve a leer un archivo guardado.","de":"Speichert in einer .dnl-Datei alle Ausgaben, Fixkosten, Notizen, Salden, Belege und angehängten Dokumente sowie deine persönlichen Ausgaben. Der Zugangscode wird nicht gespeichert. „Daten importieren“ liest eine gespeicherte Datei wieder ein.","fr":"Enregistre dans un fichier .dnl toutes les dépenses, dépenses fixes, notes, soldes, justificatifs et documents joints, ainsi que vos dépenses personnelles. Le code d'accès n'est pas enregistré. « Importer les données » relit un fichier enregistré."},"Esporta tutti i dati":{"en":"Export all data","es":"Exportar todos los datos","de":"Alle Daten exportieren","fr":"Exporter toutes les données"},"Importa dati":{"en":"Import data","es":"Importar datos","de":"Daten importieren","fr":"Importer les données"},"Istruzioni":{"en":"Instructions","es":"Instrucciones","de":"Anleitung","fr":"Instructions"},"Scarica le istruzioni":{"en":"Download the instructions","es":"Descargar las instrucciones","de":"Anleitung herunterladen","fr":"Télécharger les instructions"},"Salva":{"en":"Save","es":"Guardar","de":"Speichern","fr":"Enregistrer"},"Saldo del mese":{"en":"Month balance","es":"Saldo del mes","de":"Saldo des Monats","fr":"Solde du mois"},"Condividi PDF":{"en":"Share PDF","es":"Compartir PDF","de":"PDF teilen","fr":"Partager le PDF"},"Copia testo":{"en":"Copy text","es":"Copiar texto","de":"Text kopieren","fr":"Copier le texte"},"Inserisci il codice di accesso":{"en":"Enter the access code","es":"Introduce el código de acceso","de":"Zugangscode eingeben","fr":"Saisissez le code d'accès"},"Entra":{"en":"Enter","es":"Entrar","de":"Öffnen","fr":"Entrer"},"Casa":{"en":"Home","es":"Casa","de":"Haus","fr":"Maison"},"Spesa":{"en":"Groceries","es":"Compra","de":"Einkauf","fr":"Courses"},"Auto":{"en":"Car","es":"Coche","de":"Auto","fr":"Voiture"},"Figli":{"en":"Children","es":"Hijos","de":"Kinder","fr":"Enfants"},"Salute":{"en":"Health","es":"Salud","de":"Gesundheit","fr":"Santé"},"Svago":{"en":"Leisure","es":"Ocio","de":"Freizeit","fr":"Loisirs"},"Altro":{"en":"Other","es":"Otros","de":"Sonstiges","fr":"Autre"},"Figli e condivise":{"en":"Children and shared","es":"Hijos y compartidos","de":"Kinder und Gemeinsames","fr":"Enfants et communes"},"Mutuo":{"en":"Mortgage","es":"Hipoteca","de":"Hypothek","fr":"Prêt immobilier"},"Affitto":{"en":"Rent","es":"Alquiler","de":"Miete","fr":"Loyer"},"Bollo auto":{"en":"Car tax","es":"Impuesto del coche","de":"Kfz-Steuer","fr":"Taxe auto"},"Assicurazione auto":{"en":"Car insurance","es":"Seguro del coche","de":"Kfz-Versicherung","fr":"Assurance auto"},"Luce":{"en":"Electricity","es":"Luz","de":"Strom","fr":"Électricité"},"Gas":{"en":"Gas","es":"Gas","de":"Gas","fr":"Gaz"},"Telefono":{"en":"Phone","es":"Teléfono","de":"Telefon","fr":"Téléphone"},"Condominio":{"en":"Building fees","es":"Comunidad","de":"Hausgeld","fr":"Charges de copropriété"},"fissa · pagata":{"en":"fixed · paid","es":"fijo · pagado","de":"fix · bezahlt","fr":"fixe · payée"},"fissa · da pagare":{"en":"fixed · to pay","es":"fijo · por pagar","de":"fix · zu zahlen","fr":"fixe · à payer"},"spesa fissa · pagata":{"en":"fixed expense · paid","es":"gasto fijo · pagado","de":"Fixkosten · bezahlt","fr":"dépense fixe · payée"},"spesa fissa · da versare":{"en":"fixed expense · to be paid","es":"gasto fijo · por abonar","de":"Fixkosten · noch einzuzahlen","fr":"dépense fixe · à verser"},"A cosa serve":{"en":"What it is for","es":"Para qué sirve","de":"Wozu die App dient","fr":"À quoi ça sert"},"Un registro per dividere le spese tra due persone: ognuna ha la sua colonna e a fine mese l'app calcola il saldo.":{"en":"A ledger to split expenses between two people: each has their own column and at month end the app calculates the balance.","es":"Un registro para dividir los gastos entre dos personas: cada una tiene su columna y a fin de mes la app calcula el saldo.","de":"Ein Register, um Ausgaben zwischen zwei Personen aufzuteilen: Jede Person hat ihre Spalte, und am Monatsende berechnet die App den Saldo.","fr":"Un registre pour partager les dépenses entre deux personnes : chacune a sa colonne et, en fin de mois, l'application calcule le solde."},"Aggiungere una spesa":{"en":"Adding an expense","es":"Añadir un gasto","de":"Eine Ausgabe hinzufügen","fr":"Ajouter une dépense"},"Inserisci importo, descrizione e data, scegli chi ha pagato e come si divide: da dividere (a metà o con una percentuale), solo di chi paga, oppure tutta dell'altro. La spesa compare nella colonna di chi l'ha pagata.":{"en":"Enter amount, description and date, choose who paid and how it is split: to split (50/50 or by a percentage), payer only, or entirely the other's. The expense appears in the payer's column.","es":"Introduce importe, descripción y fecha, elige quién pagó y cómo se divide: a repartir (a medias o con un porcentaje), solo de quien paga, o todo del otro. El gasto aparece en la columna de quien lo pagó.","de":"Gib Betrag, Beschreibung und Datum ein, wähle, wer bezahlt hat und wie geteilt wird: teilen (halbe-halbe oder mit Prozentsatz), nur der Zahlende oder ganz zu Lasten des anderen. Die Ausgabe erscheint in der Spalte des Zahlenden.","fr":"Saisissez montant, description et date, choisissez qui a payé et comment répartir : à partager (moitié-moitié ou avec un pourcentage), uniquement le payeur, ou entièrement à l'autre. La dépense apparaît dans la colonne de celui qui a payé."},"In Impostazioni aggiungi le spese fisse mensili, come l'assegno di mantenimento. Ogni mese tocca «Pagata» quando è stata versata.":{"en":"In Settings add the monthly fixed expenses, such as the maintenance payment. Each month tap “Paid” once it has been paid.","es":"En Ajustes añade los gastos fijos mensuales, como la pensión de manutención. Cada mes toca «Pagada» cuando se haya abonado.","de":"Füge in den Einstellungen die monatlichen Fixkosten hinzu, z. B. die Unterhaltszahlung. Tippe jeden Monat auf „Bezahlt“, sobald sie überwiesen wurde.","fr":"Dans les Réglages, ajoutez les dépenses fixes mensuelles, comme la pension alimentaire. Chaque mois, touchez « Payée » une fois versée."},"Saldo parziale e saldo finale":{"en":"Partial and final balance","es":"Saldo parcial y saldo final","de":"Zwischensaldo und Endsaldo","fr":"Solde provisoire et solde final"},"Finché il mese non è chiuso vedi il saldo parziale. Dal primo giorno del mese successivo c'è il saldo finale, da pagare entro il giorno scelto nelle Impostazioni.":{"en":"Until the month is closed you see the partial balance. From the first day of the next month there is the final balance, to be paid by the day chosen in Settings.","es":"Mientras el mes no esté cerrado ves el saldo parcial. Desde el primer día del mes siguiente hay un saldo final, que se paga antes del día elegido en Ajustes.","de":"Solange der Monat nicht abgeschlossen ist, siehst du den Zwischensaldo. Ab dem ersten Tag des Folgemonats gibt es den Endsaldo, zu zahlen bis zu dem in den Einstellungen gewählten Tag.","fr":"Tant que le mois n'est pas clos, vous voyez le solde provisoire. Dès le premier jour du mois suivant, le solde final est disponible, à payer avant le jour choisi dans les Réglages."},"Pagare il saldo":{"en":"Paying the balance","es":"Pagar el saldo","de":"Den Saldo bezahlen","fr":"Payer le solde"},"Chi deve pagare allega la ricevuta del bonifico, tocca «Segna come pagato» e avvisa l'altra persona con WhatsApp. L'altra persona controlla e conferma di aver ricevuto il denaro.":{"en":"Whoever must pay attaches the transfer receipt, taps “Mark as paid” and notifies the other person via WhatsApp. The other person checks and confirms the money was received.","es":"Quien debe pagar adjunta el comprobante de la transferencia, toca «Marcar como pagado» y avisa a la otra persona por WhatsApp. La otra persona revisa y confirma que ha recibido el dinero.","de":"Wer zahlen muss, hängt den Überweisungsbeleg an, tippt auf „Als bezahlt markieren“ und benachrichtigt die andere Person per WhatsApp. Diese prüft und bestätigt den Geldeingang.","fr":"Celui qui doit payer joint le justificatif du virement, touche « Marquer comme payé » et prévient l'autre personne par WhatsApp. L'autre personne vérifie et confirme avoir reçu l'argent."},"Controllare le spese":{"en":"Checking expenses","es":"Revisar los gastos","de":"Ausgaben prüfen","fr":"Vérifier les dépenses"},"Chi non ha pagato una spesa può confermarla o contestarla e scrivere una nota. I mesi passati sono bloccati: si possono solo aggiungere note.":{"en":"Whoever did not pay an expense can confirm or dispute it and write a note. Past months are locked: only notes can be added.","es":"Quien no pagó un gasto puede confirmarlo o disputarlo y escribir una nota. Los meses pasados están bloqueados: solo se pueden añadir notas.","de":"Wer eine Ausgabe nicht bezahlt hat, kann sie bestätigen oder beanstanden und eine Notiz schreiben. Vergangene Monate sind gesperrt: Es können nur Notizen hinzugefügt werden.","fr":"Celui qui n'a pas payé une dépense peut la confirmer ou la contester et écrire une note. Les mois passés sont verrouillés : on peut seulement ajouter des notes."},"Nella scheda «Personali» tieni le tue spese private: le vedi solo tu. Puoi aggiungere spese fisse personali (affitto, mutuo, bollo) e creare un PDF.":{"en":"In the “Personal” tab you keep your private expenses: only you see them. You can add personal fixed expenses (rent, mortgage, car tax) and create a PDF.","es":"En la pestaña «Personales» llevas tus gastos privados: solo los ves tú. Puedes añadir gastos fijos personales (alquiler, hipoteca, impuesto del coche) y crear un PDF.","de":"Im Reiter „Persönlich“ führst du deine privaten Ausgaben: Nur du siehst sie. Du kannst persönliche Fixkosten (Miete, Hypothek, Kfz-Steuer) hinzufügen und ein PDF erstellen.","fr":"Dans l'onglet « Personnelles », vous gardez vos dépenses privées : vous seul(e) les voyez. Vous pouvez ajouter des dépenses fixes personnelles (loyer, prêt, taxe auto) et créer un PDF."},"PDF e copia dei dati":{"en":"PDF and data backup","es":"PDF y copia de los datos","de":"PDF und Datensicherung","fr":"PDF et copie des données"},"Dal saldo puoi condividere il PDF del mese. In Impostazioni, «Esporta tutti i dati» salva un file di backup (.dnl) e «Importa dati» lo ricarica.":{"en":"From the balance you can share the month's PDF. In Settings, “Export all data” saves a backup file (.dnl) and “Import data” reloads it.","es":"Desde el saldo puedes compartir el PDF del mes. En Ajustes, «Exportar todos los datos» guarda un archivo de copia (.dnl) e «Importar datos» lo vuelve a cargar.","de":"Vom Saldo aus kannst du das PDF des Monats teilen. In den Einstellungen speichert „Alle Daten exportieren“ eine Sicherungsdatei (.dnl), „Daten importieren“ lädt sie wieder.","fr":"Depuis le solde, vous pouvez partager le PDF du mois. Dans les Réglages, « Exporter toutes les données » enregistre un fichier de sauvegarde (.dnl) et « Importer les données » le recharge."},"In Impostazioni puoi scegliere la lingua: italiano, inglese, spagnolo, tedesco o francese.":{"en":"In Settings you can choose the language: Italian, English, Spanish, German or French.","es":"En Ajustes puedes elegir el idioma: italiano, inglés, español, alemán o francés.","de":"In den Einstellungen kannst du die Sprache wählen: Italienisch, Englisch, Spanisch, Deutsch oder Französisch.","fr":"Dans les Réglages, vous pouvez choisir la langue : italien, anglais, espagnol, allemand ou français."},"Assistenza":{"en":"Support","es":"Asistencia","de":"Support","fr":"Assistance"},"Per domande scrivi a dnl.lab.idea@gmail.com":{"en":"For questions write to dnl.lab.idea@gmail.com","es":"Para dudas escribe a dnl.lab.idea@gmail.com","de":"Bei Fragen schreibe an dnl.lab.idea@gmail.com","fr":"Pour toute question, écrivez à dnl.lab.idea@gmail.com"}};
+const LANGS={it:'Italiano',en:'English',es:'Español',de:'Deutsch',fr:'Français'},LOCS={it:'it-IT',en:'en-GB',es:'es-ES',de:'de-DE',fr:'fr-FR'};
+let LANG='it';try{const sv=localStorage.getItem('lang'),nv=String(navigator.language||'it').slice(0,2).toLowerCase();LANG=LANGS[sv]?sv:(LANGS[nv]?nv:'it')}catch(e){}
+Object.assign(TX,{"Profilo": {"en": "Profile", "es": "Perfil", "de": "Profil", "fr": "Profil"}, "Famiglia": {"en": "Family", "es": "Familia", "de": "Familie", "fr": "Famille"}, "Separati": {"en": "Separated", "es": "Separados", "de": "Getrennt", "fr": "Séparés"}, "Nome persona 3 (facoltativo)": {"en": "Name of person 3 (optional)", "es": "Nombre de la persona 3 (opcional)", "de": "Name der dritten Person (optional)", "fr": "Nom de la personne 3 (facultatif)"}, "Totale del mese: {m}": {"en": "Total for the month: {m}", "es": "Total del mes: {m}", "de": "Summe des Monats: {m}", "fr": "Total du mois : {m}"}, "Spese del mese": {"en": "Expenses of the month", "es": "Gastos del mes", "de": "Ausgaben des Monats", "fr": "Dépenses du mois"}, "Speso da {n}: {m}": {"en": "Spent by {n}: {m}", "es": "Gastado por {n}: {m}", "de": "Ausgegeben von {n}: {m}", "fr": "Dépensé par {n} : {m}"}, "Speso da {n}": {"en": "Spent by {n}", "es": "Gastado por {n}", "de": "Ausgegeben von {n}", "fr": "Dépensé par {n}"}, "Fisse da pagare": {"en": "Fixed still to pay", "es": "Fijos por pagar", "de": "Fixkosten offen", "fr": "Fixes à payer"}, "Spese fisse di casa": {"en": "Fixed household expenses", "es": "Gastos fijos de casa", "de": "Fixkosten des Haushalts", "fr": "Dépenses fixes du foyer"}, "{a} paga": {"en": "{a} pays", "es": "{a} paga", "de": "{a} zahlt", "fr": "{a} paie"}, "Nessuna spesa fissa. Aggiungile da Impostazioni (es. affitto o bollette).": {"en": "No fixed expenses. Add them in Settings (e.g. rent or bills).", "es": "Ningún gasto fijo. Añádelos en Ajustes (p. ej. alquiler o facturas).", "de": "Keine Fixkosten. Füge sie in den Einstellungen hinzu (z. B. Miete oder Rechnungen).", "fr": "Aucune dépense fixe. Ajoute-les dans les Réglages (ex. loyer ou factures)."}, "Ad esempio l'affitto o le bollette. Valgono ogni mese a partire da quello in cui le aggiungi.": {"en": "For example rent or bills. They apply every month starting from the month you add them.", "es": "Por ejemplo el alquiler o las facturas. Valen cada mes a partir del mes en que las añades.", "de": "Zum Beispiel Miete oder Rechnungen. Sie gelten jeden Monat ab dem Monat, in dem du sie hinzufügst.", "fr": "Par exemple le loyer ou les factures. Elles valent chaque mois à partir du mois où tu les ajoutes."}, "Affitto": {"en": "Rent", "es": "Alquiler", "de": "Miete", "fr": "Loyer"}, "Riepilogo del mese": {"en": "Month summary", "es": "Resumen del mes", "de": "Monatsübersicht", "fr": "Résumé du mois"}, "Riepilogo": {"en": "Summary", "es": "Resumen", "de": "Übersicht", "fr": "Résumé"}, "Spese {m}.pdf": {"en": "Expenses {m}.pdf", "es": "Gastos {m}.pdf", "de": "Ausgaben {m}.pdf", "fr": "Dépenses {m}.pdf"}, "Spese di famiglia · {m}": {"en": "Family expenses · {m}", "es": "Gastos de familia · {m}", "de": "Familienausgaben · {m}", "fr": "Dépenses de famille · {m}"}});
+Object.assign(TX,{"Profili: Famiglia e Separati": {"en": "Profiles: Family and Separated", "es": "Perfiles: Familia y Separados", "de": "Profile: Familie und Getrennt", "fr": "Profils : Famille et Séparés"}, "In Impostazioni scegli il profilo. «Separati» è per genitori separati o divorziati: saldo, conferme, spese fisse del tribunale. «Famiglia» è per chi vive insieme: si vede solo quanto ha speso ognuno, senza saldo, e si può aggiungere una terza persona.": {"en": "In Settings choose the profile. “Separated” is for separated or divorced parents: balance, confirmations, court-set fixed expenses. “Family” is for people living together: you only see how much each person spent, with no balance, and you can add a third person.", "es": "En Ajustes elige el perfil. «Separados» es para padres separados o divorciados: saldo, confirmaciones, gastos fijos del tribunal. «Familia» es para quien vive junto: solo se ve cuánto ha gastado cada uno, sin saldo, y se puede añadir una tercera persona.", "de": "Wähle in den Einstellungen das Profil. „Getrennt“ ist für getrennte oder geschiedene Eltern: Saldo, Bestätigungen, gerichtlich festgelegte Fixkosten. „Familie“ ist für Menschen, die zusammenleben: Man sieht nur, wie viel jede Person ausgegeben hat, ohne Saldo, und kann eine dritte Person hinzufügen.", "fr": "Dans les Réglages, choisis le profil. « Séparés » est pour les parents séparés ou divorcés : solde, confirmations, dépenses fixes fixées par le tribunal. « Famille » est pour ceux qui vivent ensemble : on voit seulement combien chacun a dépensé, sans solde, et on peut ajouter une troisième personne."}});
+const LOC=()=>LOCS[LANG];
+Object.assign(TX,window.__TXX||{});
+const T=(s,p)=>{let r=LANG==='it'?s:((TX[s]||{})[LANG]||s);return p?r.replace(/\{(\w+)\}/g,(m,k)=>p[k]??m):r};
+const WA={'€':'\\200','‚':'\\202','„':'\\204','…':'\\205','‘':'\\221','’':'\\222','“':'\\223','”':'\\224','–':'\\226','—':'\\227','·':'\\267'};
+window.__getProfile=()=>cfg.profile;
+window.__T=(s,p)=>T(s,p);window.__setLang=l=>setLang(l);window.__LANG=()=>LANG;window.__LANGS=LANGS;window.__LOC=LOC;
+const parseAmt=v=>{let t=String(v||'').trim().replace(/[\s\u00a0\u202f€]/g,'');if(!t)return NaN;const lc=t.lastIndexOf(','),ld=t.lastIndexOf('.');
+  if(lc>=0&&ld>=0){const dec=lc>ld?',':'.';t=dec===','?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'')}
+  else if(lc>=0){t=(t.match(/,/g).length===1&&/,\d{1,2}$/.test(t))?t.replace(',','.'):t.replace(/,/g,'')}
+  else if(ld>=0){t=(t.match(/\./g).length===1&&/\.\d{1,2}$/.test(t))?t:t.replace(/\./g,'')}
+  return parseFloat(t)};
+const TXT=new WeakMap();
+function applyStatic(root){root=root||document.body;document.querySelectorAll('.verTxt').forEach(e=>{e.textContent=T('Versione')+' R34'});document.documentElement.lang=LANG;document.title=T('Spese condivise Dnl. App');
+  const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=tw.nextNode()){const p=n.parentNode;if(p&&/^(SCRIPT|STYLE)$/.test(p.tagName))continue;let o=TXT.get(n);if(o==null){const k=n.nodeValue.trim();if(!k||!TX[k]&&LANG==='it')continue;if(!TX[k])continue;o=n.nodeValue;TXT.set(n,o)}
+    const k=o.trim();n.nodeValue=o.replace(k,T(k))}
+  root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el=>{for(const a of['placeholder','aria-label','title']){if(!el.hasAttribute(a))continue;const key='__o_'+a;if(el[key]==null){const v=el.getAttribute(a);if(!TX[v])continue;el[key]=v}el.setAttribute(a,T(el[key]))}})}
+const eur=n=>new Intl.NumberFormat(LOC(),{style:'currency',currency:'EUR'}).format(n||0);
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date();const today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let month=today.slice(0,7);
+let cfg={nameA:'Io',nameB:'Lei',profile:'separated'},fixed=[],expenses=[],paid={};
+let settled={},rcs={},notes=[],assetsNS=null;try{claude.use('assets').then(a=>{assetsNS=a;render()}).catch(()=>{})}catch(e){}let db=null,form={who:'A',type:'shared'},editing=null;
+const N=w=>w==='A'?cfg.nameA:w==='B'?cfg.nameB:(cfg.nameC||'?');
+const FAM=()=>cfg.profile==='family';
+const PEOPLE=()=>FAM()&&cfg.nameC?['A','B','C']:['A','B'];
+const CCOL={A:['#e6eefc','#2563d6'],B:['#fdeedd','#e8730c'],C:['#e3f4ea','#1d9a5b']};
+const other=w=>w==='A'?'B':'A';
+
+function burdenA(e){const a=+e.amount||0;if(e.type==='shared')return a*(e.shareA??50)/100;if(e.type==='own')return e.paidBy==='A'?a:0;return e.paidBy==='A'?0:a}
+function calc(){
+  const ex=expenses.filter(e=>(e.date||'').startsWith(month));
+  if(FAM()){const p={A:0,B:0,C:0};let due=0,tot=0;for(const e of ex){const a=+e.amount||0;p[e.paidBy]=(p[e.paidBy]||0)+a;tot+=a}
+    const fx=fixed.filter(f=>(f.since||'')<=month);for(const f of fx){const a=+f.amount||0;tot+=a;if(paid[month+'_'+f.id])p[f.from]=(p[f.from]||0)+a;else due+=a}
+    return{ex,fx,pA:p.A,pB:p.B,pC:p.C,bA:p.A,bB:p.B,net:0,shared:0,fixedDue:due,tot}}
+  let pA=0,pB=0,bA=0,bB=0,net=0,fixedDue=0;
+  for(const e of ex){const a=+e.amount||0,ba=burdenA(e);if(e.paidBy==='A'){pA+=a;net+=a-ba}else{pB+=a;net-=ba}bA+=ba;bB+=a-ba}
+  const shared=net;
+  const fx=fixed.filter(f=>(f.since||'')<=month);
+  for(const f of fx){const a=+f.amount||0,isPaid=!!paid[month+'_'+f.id];
+    if(f.from==='A'){bA+=a;if(isPaid)pA+=a;else net-=a}else{bB+=a;if(isPaid)pB+=a;else net+=a}
+    if(!isPaid)fixedDue+=a}
+  return{ex,fx,pA,pB,bA,bB,net,shared,fixedDue,tot:bA+bB};
+}
+function tagOf(e){if(FAM())return '';if(e.type==='shared')return (e.shareA??50)==50?T('a metà'):T('{p}% chi paga',{p:e.paidBy==='A'?e.shareA:100-e.shareA});if(e.type==='own')return T('solo sua');return T('a carico di {n}',{n:N(other(e.paidBy))})}
+
+function render(){
+  const [y,m]=month.split('-');$('mLabel').textContent=new Date(+y,+m-1,1).toLocaleDateString(LOC(),{month:'long',year:'numeric'});
+  const c=calc();
+  const v=Math.round(c.net*100)/100;
+  $('verdict').textContent=v===0?T('Siete pari'):v>0?T('{d} deve {m} a {c}',{d:N('B'),m:eur(v),c:N('A')}):T('{d} deve {m} a {c}',{d:N('A'),m:eur(-v),c:N('B')});
+  $('verdict').style.color=v===0?'var(--ok)':v>0?'var(--b)':'var(--a)';
+  {const st=settled[month];if(st&&st.confirmed&&isFinal()){$('verdict').textContent=T('Saldo chiuso ✓ {n} ha pagato {m}',{n:N(st.by),m:eur(st.amount||Math.abs(v))});$('verdict').style.color='var(--ok)'}}
+  const parts=[];if(Math.abs(c.shared)>=.01)parts.push(T('{m} dalle spese divise (a favore di {n})',{m:eur(Math.abs(c.shared)),n:N(c.shared>0?'A':'B')}));if(c.fixedDue>0)parts.push(T('{m} di spese fisse ancora da versare',{m:eur(c.fixedDue)}));
+  $('breakdown').textContent=parts.length?T('Di cui {x}.',{x:parts.join(T(' e '))}):T('Nessun importo in sospeso questo mese.');
+  const pa=c.tot?c.bA/c.tot*100:50;$('barA').style.width=pa+'%';$('barB').style.width=(100-pa)+'%';
+  $('legA').textContent=T('A carico di {n}: {m}',{n:N('A'),m:eur(c.bA)});$('legB').textContent=T('A carico di {n}: {m}',{n:N('B'),m:eur(c.bB)});
+  $('figs').innerHTML=[[T('Totale del mese'),c.tot],[T('Pagato da {n}',{n:N('A')}),c.pA],[T('Pagato da {n}',{n:N('B')}),c.pB],[T('Fisse da versare'),c.fixedDue]].map(([l,n])=>`<div class="fg"><span>${esc(l)}</span><b class="money">${eur(n)}</b></div>`).join('');
+  document.body.classList.toggle('fam',FAM());document.querySelector('.cols').classList.toggle('c3',PEOPLE().length>2);
+  if(FAM()){const P=PEOPLE(),sp={A:c.pA,B:c.pB,C:c.pC},tt=P.reduce((t,w)=>t+sp[w],0);
+    $('heroLbl').textContent=T('Spese del mese');$('verdict').textContent=T('Totale del mese: {m}',{m:eur(c.tot)});$('verdict').style.color='';$('breakdown').textContent='';
+    for(const w of ['A','B','C']){$('bar'+w).style.width=(P.includes(w)?(tt?sp[w]/tt*100:100/P.length):0)+'%';$('leg'+w).textContent=P.includes(w)?T('Speso da {n}: {m}',{n:N(w),m:eur(sp[w])}):''}
+    $('figs').innerHTML=[[T('Totale del mese'),c.tot],...P.map(w=>[T('Speso da {n}',{n:N(w)}),sp[w]]),[T('Fisse da pagare'),c.fixedDue]].map(([l,n])=>`<div class="fg"><span>${esc(l)}</span><b class="money">${eur(n)}</b></div>`).join('')}
+  else{$('heroLbl').textContent=T('Saldo del mese');$('barC').style.width='0';$('legC').textContent=''}
+  $('fixH').textContent=FAM()?T('Spese fisse di casa'):T('Spese fisse del tribunale');
+  $('fixedList').innerHTML=c.fx.length?c.fx.map(f=>{const p=!!paid[month+'_'+f.id];return`<div class="fx"><div class="n"><b>${esc(f.name)}</b><small>${esc(FAM()?T('{a} paga',{a:N(f.from)}):T('{a} versa a {b}',{a:N(f.from),b:N(other(f.from))}))}</small></div><b class="money">${eur(+f.amount)}</b><button class="chk" data-fx="${esc(f.id)}" aria-pressed="${p}">${esc(p?T('✓ Pagata'):T('Da pagare'))}</button></div>`}).join(''):`<div class="empty">${esc((FAM()?T('Nessuna spesa fissa. Aggiungile da Impostazioni (es. affitto o bollette).'):T('Nessuna spesa fissa. Aggiungile da Impostazioni (es. assegno di mantenimento).')))}</div>`;
+  for(const w of PEOPLE()){
+    const list=c.ex.filter(e=>e.paidBy===w).sort((a,b)=>b.date.localeCompare(a.date));
+    const sum=list.reduce((s,e)=>s+(+e.amount||0),0);
+    $('h'+w).innerHTML=`<span>${esc(T('Spese di {n}',{n:N(w)}))}</span><span class="money">${eur(sum)}</span>`;
+    $('list'+w).innerHTML=list.length?list.map(e=>`<div class="iw"><button class="item" data-e="${esc(e.id)}"><span class="d">${esc(e.desc)}<small>${esc(new Date(e.date+'T12:00').toLocaleDateString(LOC(),{day:'numeric',month:'short'}))}<span class="tag">${esc(tagOf(e))}</span></small></span><b class="money">${eur(+e.amount)}</b>${(e.date||'').slice(0,7)<curMonth?`<span class="edit" style="color:var(--mute)">🔒 ${esc(T('Chiusa'))}</span>`:`<span class="edit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>${esc(T('Modifica'))}</span>`}</button>${actBar(e)}</div>`).join(''):`<div class="empty">${esc(T('Nessuna spesa questo mese.'))}</div>`;
+  }
+  document.querySelectorAll('[data-v="C"]').forEach(b=>b.hidden=!(FAM()&&cfg.nameC));
+  renderForm();renderDue();renderPers();renderNotes();renderLock();renderInbox();renderWa();
+}
+function renderForm(){
+  if(FAM())form.type='own';if(form.who==='C'&&!(FAM()&&cfg.nameC))form.who='A';
+  for(const b of $('fWho').children){b.textContent=N(b.dataset.v);b.setAttribute('aria-pressed',b.dataset.v===form.who)}
+  for(const b of $('fType').children)b.setAttribute('aria-pressed',b.dataset.v===form.type);
+  $('shareWrap').style.display=form.type==='shared'?'flex':'none';$('shareName').textContent=N('A');
+}
+
+/* ---- storage ---- */
+let canW=null;const NOPERM=()=>T('Non salvato: controlla la connessione e riprova.');
+async function put(col,id,data){if(!db)return;if(canW===false){flash(NOPERM());resync();return}try{await db.doc(col+'/'+id).set(data)}catch(e){flash(String(e&&(e.code||e.message)).match(/perm|denied|forbid|refus|level/i)?NOPERM():T('Salvataggio non riuscito: controlla la connessione e riprova.'));resync()}}
+let resync=()=>{};
+async function del(col,id){if(!db)return;if(canW===false){flash(NOPERM());resync();return}try{await db.doc(col+'/'+id).delete()}catch(e){flash(NOPERM());resync()}}
+function upsert(arr,o){const i=arr.findIndex(x=>x.id===o.id);if(i<0)arr.push(o);else arr[i]=o}
+
+/* ---- form ---- */
+$('fDate').value=today;
+$('fWho').onclick=e=>{const v=e.target.dataset?.v;if(v){form.who=v;renderForm()}};
+$('fType').onclick=e=>{const v=e.target.dataset?.v;if(v){form.type=v;renderForm()}};
+function resetForm(){editing=null;$('f').reset();$('fDate').value=month>=today.slice(0,7)?(month===today.slice(0,7)?today:month+'-01'):today;$('fShare').value=50;$('formTitle').textContent=T('Nuova spesa');$('fSave').textContent=T('Aggiungi spesa');$('fCancel').style.display='none';renderForm()}
+$('f').onsubmit=ev=>{ev.preventDefault();if(!editing&&$('fDate').value.slice(0,7)<curMonth){flash(T('Non si possono aggiungere spese ai mesi passati.'));return}
+  const amt=parseAmt($('fAmt').value);
+  if(!(amt>0)){$('fAmt').focus();flash(T('Inserisci un importo valido.'));return}
+  const prev=editing?expenses.find(x=>x.id===editing):null;const e={...(prev?{review:prev.review,docs:prev.docs,notes:prev.notes}:{}),id:editing||uid(),amount:Math.round(amt*100)/100,desc:$('fDesc').value.trim(),date:$('fDate').value,paidBy:form.who,type:form.type,shareA:Math.min(100,Math.max(0,+$('fShare').value||0)),ts:Date.now()};
+  upsert(expenses,e);put('expenses',e.id,e);
+  if(e.date.slice(0,7)!==month)month=e.date.slice(0,7);
+  flash(editing?T('Spesa aggiornata.'):T('Spesa aggiunta nella colonna di {n}.',{n:N(e.paidBy)}));resetForm();render();setTimeout(()=>{const el=document.querySelector(`[data-e="${e.id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.background='var(--card)';setTimeout(()=>el.style.background='',2500)}},80)};
+$('fCancel').onclick=()=>resetForm();
+document.querySelector('.cols').onclick=ev=>{const b=ev.target.closest('[data-e]');if(!b)return;const e=expenses.find(x=>x.id===b.dataset.e);if(!e)return;if((e.date||'').slice(0,7)<curMonth){flash(T('Mese chiuso: la spesa è bloccata. Usa «Aggiungi nota» sotto la spesa.'));return}
+  editing=e.id;$('fAmt').value=String(e.amount).replace('.',',');$('fDesc').value=e.desc;$('fDate').value=e.date;$('fShare').value=e.shareA??50;form={who:e.paidBy,type:e.type};
+  $('formTitle').textContent=T('Modifica spesa');$('fSave').textContent=T('Salva modifiche');$('fCancel').style.display='block';
+  let d=$('fDel');if(!d){d=document.createElement('button');d.type='button';d.id='fDel';d.textContent=T('Elimina spesa');d.style.cssText='width:100%;margin-top:8px;color:var(--b)';$('f').appendChild(d);
+    d.onclick=()=>{const x=expenses.find(y=>y.id===editing);if(!x)return;expenses=expenses.filter(y=>y.id!==x.id);del('expenses',x.id);resetForm();render();flash(T('Spesa eliminata.'),()=>{upsert(expenses,x);put('expenses',x.id,x);render()})}}
+  d.style.display='block';renderForm();$('f').scrollIntoView({behavior:'smooth',block:'center'})};
+const _reset=resetForm;resetForm=function(){_reset();const d=$('fDel');if(d)d.style.display='none'};
+$('fixedList').onclick=ev=>{const b=ev.target.closest('[data-fx]');if(!b)return;const k=month+'_'+b.dataset.fx;
+  if(paid[k]){delete paid[k];del('paid',k)}else{paid[k]=true;put('paid',k,{paid:true,ts:Date.now()})}render()};
+
+/* ---- lingua ---- */
+$('sLang').innerHTML=Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+function setLang(l){if(!LANGS[l])return;LANG=l;try{localStorage.setItem('lang',l)}catch(e){}applyStatic();drawMesi();resetForm();render();renderPers();renderNotes();drawQuick();drawDraft();if(window.__onLang)window.__onLang()}
+$('sLang').onchange=()=>setLang($('sLang').value);
+/* ---- month nav ---- */
+function shift(d){const[y,m]=month.split('-').map(Number);const t=new Date(y,m-1+d,1);month=`${t.getFullYear()}-${pad(t.getMonth()+1)}`;resetForm();render()}
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+
+/* ---- settings ---- */
+let draft=[];
+function fRow(f,i){return`<div class="fr"><label style="margin:0">${esc(T('Nome'))}<input data-i="${i}" data-k="name" value="${esc(f.name)}"></label><label style="margin:0">${esc(T('€/mese'))}<input data-i="${i}" data-k="amount" inputmode="decimal" value="${esc(String(f.amount).replace('.',LANG==='en'?'.':','))}"></label><label style="margin:0">${esc(T('Chi versa'))}<select data-i="${i}" data-k="from"><option value="A"${f.from==='A'?' selected':''}>${esc(cfg.nameA)}</option><option value="B"${f.from==='B'?' selected':''}>${esc(cfg.nameB)}</option>${$('sProf').value==='family'&&$('sC').value.trim()?`<option value="C"${f.from==='C'?' selected':''}>${esc($('sC').value.trim())}</option>`:''}</select></label><button type="button" data-rm="${i}" aria-label="${esc(T('Rimuovi'))}">✕</button></div>`}
+function drawDraft(){$('sFixed').innerHTML=draft.length?draft.map(fRow).join(''):'<p class="mute">'+esc(T('Nessuna spesa fissa.'))+'</p>'}
+function profUI(){const f=$('sProf').value==='family';$('sCW').hidden=!f;document.querySelectorAll('#ov .sepOnly').forEach(e=>e.style.display=f?'none':'');$('sFixP').textContent=f?T('Ad esempio l\'affitto o le bollette. Valgono ogni mese a partire da quello in cui le aggiungi.'):T('Ad esempio l\'assegno di mantenimento stabilito dal tribunale. Valgono ogni mese a partire da quello in cui le aggiungi.')}
+$('sProf').onchange=profUI;
+$('setBtn').onclick=()=>{$('sLang').value=LANG;$('sProf').value=cfg.profile||'separated';$('sC').value=cfg.nameC||'';profUI();$('sA').value=cfg.nameA;$('sB').value=cfg.nameB;$('sDue').value=cfg.dueDay||'';draft=fixed.map(f=>({...f}));drawDraft();$('ov').classList.add('on');$('sA').focus()};
+$('sAddF').onclick=()=>{draft.push({id:uid(),name:$('sProf').value==='family'?T('Affitto'):T('Assegno di mantenimento'),amount:0,from:'A',since:month});drawDraft()};
+$('sFixed').oninput=ev=>{const t=ev.target,i=t.dataset.i;if(i==null)return;draft[i][t.dataset.k]=t.value};
+$('sFixed').onclick=ev=>{const r=ev.target.dataset?.rm;if(r!=null){draft.splice(+r,1);drawDraft()}};
+$('sClose').onclick=()=>$('ov').classList.remove('on');
+$('ov').onclick=ev=>{if(ev.target===$('ov'))$('ov').classList.remove('on')};
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')$('ov').classList.remove('on')});
+$('sSave').onclick=async()=>{try{
+  {const dd=parseInt($('sDue').value,10);cfg={profile:$('sProf').value,nameC:$('sProf').value==='family'?$('sC').value.trim():'',nameA:$('sA').value.trim()||'Io',nameB:$('sB').value.trim()||'Lei',dueDay:dd>=1&&dd<=28?dd:null,pinHash:cfg.pinHash||null}}await (async()=>{const pn=$('sPin').value.trim();if($('sPinOff').checked){cfg.pinHash=null}else if(pn){if(!/^\d{4,8}$/.test(pn)){flash(T('Il codice deve avere da 4 a 8 cifre.'));throw new Error('pin')}cfg.pinHash=await hashPin(pn);try{localStorage.setItem('pinok',cfg.pinHash)}catch(e){}}})();$('sPin').value='';$('sPinOff').checked=false;put('config','main',{...cfg});
+  const keep=new Set();
+  for(const f of draft){const o={id:f.id,name:String(f.name).trim()||T('Spesa fissa'),amount:Math.round((parseAmt(f.amount)||0)*100)/100,from:f.from,since:f.since||month};keep.add(o.id);
+    const old=fixed.find(x=>x.id===o.id);if(!old||JSON.stringify(old)!==JSON.stringify(o))put('fixed',o.id,o)}
+  for(const f of fixed)if(!keep.has(f.id))del('fixed',f.id);
+  fixed=draft.filter(f=>keep.has(f.id)).map(f=>({...f,amount:Math.round((parseAmt(f.amount)||0)*100)/100,since:f.since||month}));
+  $('ov').classList.remove('on');render();checkGate();flash(T('Impostazioni salvate.'))}catch(e){if(String(e&&e.message)!=='pin')throw e}};
+
+$('saldoBtn').onclick=()=>{render();const F=isFinal();$('saldoK').textContent=FAM()?T('Riepilogo'):saldoKind();$('saldoM').textContent=$('mLabel').textContent;$('saldoNote').hidden=F||FAM();if(!F&&!FAM())$('saldoNote').textContent=T('Il mese non è ancora chiuso: questo è un saldo parziale. Il saldo finale si attiva il {a} e va pagato entro il {b}.',{a:finalDate(month).toLocaleDateString(LOC(),{day:'numeric',month:'long'}),b:payBy(month).toLocaleDateString(LOC(),{day:'numeric',month:'long'})});$('saldoOv').classList.add('on')};
+$('saldoClose').onclick=()=>$('saldoOv').classList.remove('on');
+$('saldoOv').onclick=ev=>{if(ev.target===$('saldoOv'))$('saldoOv').classList.remove('on')};
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')$('saldoOv').classList.remove('on')});
+
+/* ---- scadenza ---- */
+const NOTIF=false&&('Notification' in window);
+function dueInfo(){const d=+cfg.dueDay;if(!d)return null;const t=new Date();t.setHours(0,0,0,0);
+  let x=new Date(t.getFullYear(),t.getMonth(),d);if(x<t)x=new Date(t.getFullYear(),t.getMonth()+1,d);
+  return{date:x,days:Math.round((x-t)/864e5)}}
+const ymd=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+function calLink(i){const e=new Date(i.date);e.setDate(e.getDate()+1);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(T('Saldo spese condivise'))+'&dates='+ymd(i.date)+'/'+ymd(e)+'&recur='+encodeURIComponent('RRULE:FREQ=MONTHLY')+'&details='+encodeURIComponent(T('Apri Spese condivise Dnl. App, tocca «Saldo finale» e salda i conti del mese.'))}
+function finalDate(m){const[y,mo]=m.split('-').map(Number);return new Date(y,mo,1)}
+function payBy(m){const[y,mo]=m.split('-').map(Number);return new Date(y,mo,+cfg.dueDay||10)}
+function isFinal(){const t=new Date();t.setHours(0,0,0,0);return t>=finalDate(month)}
+const saldoKind=()=>isFinal()?T('Saldo finale'):T('Saldo parziale');
+function renderSettle(){const box=$('settleBox');if(!box)return;if(FAM()){box.hidden=true;return}const F=isFinal();box.hidden=!F;if(!F)return;$('settleH').textContent=T('Pagamento del saldo di {m}',{m:$('mLabel').textContent.split(' ')[0]});
+  const c=calc(),v=Math.round(c.net*100)/100,st=settled[month],b=$('settleBtn'),info=$('settleInfo');
+  const debtor=v<0?'A':'B',creditor=other(debtor),fmt=t=>new Date(t).toLocaleDateString(LOC(),{day:'numeric',month:'long'});
+  for(const x of $('settleWhoSeg').children)x.textContent=N(x.dataset.v);
+  if(v===0&&!st){$('settleSteps').innerHTML='';info.textContent=T('Siete pari: non c\'è niente da pagare.');b.hidden=true;$('settleWho').hidden=true;return}
+  $('settleWho').hidden=!!me;b.hidden=!me;
+  const ok=(txt)=>{b.textContent=txt;b.style.background='var(--ok)';b.style.color='#fff'},dark=(txt)=>{b.textContent=txt;b.style.background='var(--ink)';b.style.color='var(--bg)'};
+  const D=N(st?st.by:debtor),C=N(st?other(st.by):creditor);
+  const pill=(on,txt)=>`<span style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;font-weight:700;font-size:14px;${on?'background:var(--ok);color:#fff':'background:var(--card);color:var(--mute)'}">${on?'✓':'○'} ${esc(txt)}</span>`;
+  $('settleSteps').innerHTML=pill(!!st,T('Pagato da {n}',{n:D}))+pill(!!(st&&st.confirmed),T('Confermato da {n}',{n:C}));
+  if(!st){info.innerHTML=T('{a} deve pagare {m} a {c}.',{a:'<b>'+esc(N(debtor))+'</b>',m:'<b>'+esc(eur(Math.abs(v)))+'</b>',c:'<b>'+esc(N(creditor))+'</b>'});
+    if(me===debtor)dark(rcOf(month).length?T('2. Segna come pagato'):T('Segna come pagato (anche senza ricevuta)'));else{b.hidden=true;if(me)info.innerHTML+=`<br><span class="mute">${esc(T('In attesa che {n} segni il pagamento.',{n:N(debtor)}))}</span>`}}
+  else if(!st.confirmed){info.innerHTML='✓ '+T('{n} ha segnato come pagato il {d}.',{n:'<b>'+esc(D)+'</b>',d:esc(fmt(st.ts))})+'<br><span class="mute">'+esc(T('In attesa della conferma di {n}.',{n:C}))+'</span>'+(me===st.by?'<br><span style="font-size:14px">'+T('3. Avvisa con WhatsApp qui sotto, oppure tocca {b} in basso per condividere il PDF.',{b:'<b>'+esc(T('Saldo finale'))+'</b>'})+'</span>':'');
+    if(me===st.by){b.textContent=T('Annulla «pagato»');b.style.background='var(--card)';b.style.color='var(--ink)'}else if(me)ok(T('Confermo: ho ricevuto {m}',{m:eur(st.amount||Math.abs(v))}))}
+  else{info.innerHTML='✓ '+T('Pagato da {n} il {d}',{n:'<b>'+esc(D)+'</b>',d:esc(fmt(st.ts))})+'<br>✓ '+T('Ricevuto e confermato da {n} il {d}',{n:'<b>'+esc(C)+'</b>',d:esc(fmt(st.cts))});
+    if(me&&me!==st.by){b.textContent=T('Annulla conferma');b.style.background='var(--card)';b.style.color='var(--ink)'}else b.hidden=true}}
+function renderDue(){if(FAM()){$('saldoBtn').textContent=T('Riepilogo del mese');$('due').hidden=true;$('settleBox').hidden=true;return}renderReceipts();$('saldoBtn').textContent=saldoKind()+(isFinal()&&settled[month]?(settled[month].confirmed?T(' ✓ chiuso'):T(' ✓ pagato')):'');renderSettle();const el=$('due');if(!+cfg.dueDay){el.hidden=true;return}el.hidden=false;
+  const t0=new Date();t0.setHours(0,0,0,0);const fd=finalDate(month),pb=payBy(month),dF=Math.round((fd-t0)/864e5),dd=Math.round((pb-t0)/864e5);const i={date:pb,days:dd};
+  const fmtD=d=>d.toLocaleDateString(LOC(),{day:'numeric',month:'long'}),mn=$('mLabel').textContent.split(' ')[0],st=settled[month];
+  const when=dd===0?T('oggi'):dd===1?T('domani'):dd>1?T('tra {n} giorni',{n:dd}):T('scaduto da {n} giorni',{n:-dd});
+  el.className='due'+((dF<=0&&!st&&dd<=3)?' soon':'');
+  const nb=NOTIF&&Notification.permission!=='granted'?'<button id="nBtn" type="button">'+T('Attiva notifiche')+'</button>':'';
+  let msg;
+  if(dF>0)msg=T('{h} dal {a}, da pagare entro il {b}. Fino ad allora c\'è il saldo parziale.',{h:'<b>'+esc(T('Saldo finale di {m}:',{m:mn}))+'</b>',a:esc(fmtD(fd)),b:esc(fmtD(pb))});
+  else if(st)msg=st.confirmed?T('{h} pagato e confermato.',{h:'<b>'+esc(T('Saldo di {m} chiuso:',{m:mn}))+'</b>'}):T('{h} da {n}, in attesa di conferma.',{h:'<b>'+esc(T('Saldo di {m} pagato',{m:mn}))+'</b>',n:esc(N(st.by))});
+  else msg=T('{h} da pagare entro il {b} · {w}.',{h:'<b>'+esc(T('Saldo finale di {m} disponibile:',{m:mn}))+'</b>',b:esc(fmtD(pb)),w:when});
+  el.innerHTML=`<span>${msg}</span><span class="acts"><a class="btnl" href="${esc(calLink(i))}" target="_blank" rel="noopener">${esc(T('Promemoria nel calendario'))}</a>${nb}</span>`;
+  const b=$('nBtn');if(b)b.onclick=async()=>{try{const r=await Notification.requestPermission();if(r==='granted'){flash(T('Notifiche attive.'));notify(true)}else flash(T('Notifiche non consentite.'))}catch(e){}renderDue()};
+  notify(false)}
+async function notify(force){if(!NOTIF||Notification.permission!=='granted')return;const i=dueInfo();if(!i||i.days>2)return;
+  const k='notif_'+ymd(new Date());try{if(!force&&localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){}
+  const body=T('Il saldo spese scade {w}. {v}.',{w:i.days===0?T('oggi'):i.days===1?T('domani'):T('tra {n} giorni',{n:2}),v:$('verdict').textContent});
+  try{const r=await navigator.serviceWorker?.ready;if(r)r.showNotification('Spese condivise Dnl. App',{body,icon:'icons/icon-192.png'});else new Notification('Spese condivise Dnl. App',{body})}catch(e){}}
+/* ---- PDF ---- */
+function buildPdf(){
+  const c=calc(),W=595,H=842,M=48;const pages=[];let ops=[],y=H-M;
+  const enc=t=>Array.from(String(t),ch=>{if(WA[ch])return WA[ch];if(ch==='’')return"'";if(ch==='–'||ch==='—')return'-';if(ch==='·')return'\\267';const k=ch.charCodeAt(0);if(ch==='('||ch===')'||ch==='\\')return'\\'+ch;return k<32||k>255?'?':ch}).join('');
+  const nb=s=>String(s).replace(/ | /g,' ');
+  const col=h=>{const n=parseInt(h.slice(1),16);return`${((n>>16)/255).toFixed(3)} ${((n>>8&255)/255).toFixed(3)} ${((n&255)/255).toFixed(3)}`};
+  const text=(s,x,yy,sz=10,bold=false,color='#152030',right=false)=>{s=nb(s);if(right)x-=s.length*sz*0.52;ops.push(`BT ${col(color)} rg /${bold?'F2':'F1'} ${sz} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${enc(s)}) Tj ET`)};
+  const line=(yy,color='#e1e6ee',w=0.7)=>ops.push(`${col(color)} RG ${w} w ${M} ${yy} m ${W-M} ${yy} l S`);
+  const rect=(x,yy,w,h,color)=>ops.push(`${col(color)} rg ${x} ${yy} ${w} ${h} re f`);
+  const newPage=()=>{pages.push(ops.join('\n'));ops=[];y=H-M};
+  const need=h=>{if(y-h<M+20)newPage()};
+  const cut=(s,n)=>{s=nb(s);return s.length>n?s.slice(0,n-1)+'…'.replace('…','.'):s};
+  const mon=$('mLabel').textContent,Mon=mon.charAt(0).toUpperCase()+mon.slice(1);const F=isFinal();
+  const oggi=new Date().toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'});const kindL=F?T('Saldo finale'):T('Saldo parziale al {d}',{d:oggi});
+  text(FAM()?T('Spese di famiglia · {m}',{m:Mon}):F?T('Saldo finale · {m}',{m:Mon}):T('Spese parziali · {m}',{m:Mon}),M,y-8,19,true);y-=26;
+  text(T('{a} e {b} · creato il {d}',{a:cfg.nameA,b:cfg.nameB+(FAM()&&cfg.nameC?', '+cfg.nameC:''),d:oggi}),M,y,9.5,false,'#5b6878');y-=16;
+  const v=Math.round(c.net*100)/100;
+  rect(M,y-46,W-2*M,52,FAM()?'#f4f6f9':v===0?'#e3f4ea':v>0?'#fdeedd':'#e6eefc');
+  text(FAM()?T('Spese del mese').toUpperCase():kindL.toUpperCase()+(settled[month]?' · '+T('PAGATO IL {d}',{d:new Date(settled[month].ts).toLocaleDateString(LOC())})+(rcOf(month).length?' · '+T('RICEVUTA ALLEGATA'):'')+(settled[month].confirmed?' · '+T('CONFERMATO IL {d}',{d:new Date(settled[month].cts).toLocaleDateString(LOC())}):' · '+T('DA CONFERMARE')):''),M+12,y-11,8.5,true,settled[month]?'#1d7a4c':'#5b6878');
+  text($('verdict').textContent,M+12,y-33,15,true,FAM()?'#152030':v===0?'#1d7a4c':v>0?'#c25e0a':'#1f4fae');y-=58;
+  {const figs=FAM()?[[T('Totale del mese'),c.tot],...PEOPLE().map(w=>[T('Speso da {n}',{n:N(w)}),c['p'+w]]),[T('Fisse da pagare'),c.fixedDue]]:[[T('Totale del mese'),c.tot],[T('Pagato da {n}',{n:cfg.nameA}),c.pA],[T('Pagato da {n}',{n:cfg.nameB}),c.pB],[T('Fisse da versare'),c.fixedDue]];const cw=(W-2*M)/figs.length;
+   figs.forEach(([l,n],i)=>{const x=M+i*cw;text(cut(l,24),x,y,8,false,'#5b6878');text(eur(n),x,y-13,11,true)});y-=24}
+  if(!FAM()){const di=dueInfo();const bd=$('breakdown').textContent;text(cut(bd,110),M,y,8,false,'#5b6878');y-=11;if(!F){text(T('Il mese non è ancora chiuso: il saldo finale si calcola dal {d}.',{d:finalDate(month).toLocaleDateString(LOC(),{day:'numeric',month:'long'})}),M,y,8,false,'#5b6878');y-=11}}
+  y-=8;
+  const X={d:M,ds:M+38,pb:M+180,dv:M+236,am:M+352,qa:M+422,qb:W-M-4};
+  need(60);text(T('Spese del mese'),M,y,12,true);y-=16;
+  const hdr=()=>{const g='#5b6878';text(T('Data'),X.d+6,y,8,true,g);text(T('Descrizione'),X.ds,y,8,true,g);text(T('Pagata da'),X.pb,y,8,true,g);text(T('Importo'),X.am,y,8,true,g,true);if(!FAM()){text(T('Divisione'),X.dv,y,8,true,g);text(T('Quota {n}',{n:cut(cfg.nameA,8)}),X.qa,y,8,true,g,true);text(T('Quota {n}',{n:cut(cfg.nameB,8)}),X.qb,y,8,true,g,true)}y-=6;line(y,'#152030',1);y-=14};
+  hdr();
+  const all=c.ex.slice().sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));
+  if(!all.length){text(T('Nessuna spesa registrata in questo mese.'),M,y,10,false,'#5b6878');y-=20}
+  let tA=0,tB=0,tT=0,pdA=0,pdB=0;
+  for(const e of all){if(y<M+44){newPage();hdr()}
+    const a=+e.amount||0,qa=burdenA(e),qb=a-qa;tA+=qa;tB+=qb;tT+=a;if(e.paidBy==='A')pdA+=a;else pdB+=a;
+    rect(M,y-5,W-2*M,17,(CCOL[e.paidBy]||CCOL.A)[0]);rect(M,y-5,3,17,(CCOL[e.paidBy]||CCOL.A)[1]);
+    text(new Date(e.date+'T12:00').toLocaleDateString(LOC(),{day:'2-digit',month:'2-digit'}),X.d+6,y,8.5,false,'#5b6878');
+    {const rs=e.review&&e.review.state;text(cut(e.desc,rs==='no'?16:rs==='ok'?17:28)+(rs==='no'?' '+T('(contestata)'):rs==='ok'?' '+T('(confermata)'):''),X.ds,y,9,rs==='no',rs==='no'?'#c0392b':rs==='ok'?'#1d7a4c':'#152030')}text(cut(N(e.paidBy),11),X.pb,y,8.5,true,e.paidBy==='A'?'#1f4fae':e.paidBy==='C'?'#1d7a4c':'#c25e0a');
+    text(eur(a),X.am,y,9,true,'#152030',true);if(!FAM()){text(cut(tagOf(e),18),X.dv,y,8.5,false,'#5b6878');text(eur(qa),X.qa,y,8.5,false,'#152030',true);text(eur(qb),X.qb,y,8.5,false,'#152030',true)}y-=19}
+  if(all.length){line(y+9,'#152030',1);y-=5;text(T('Totale spese'),X.ds,y,9,true);text(eur(tT),X.am,y,9,true,'#152030',true);if(!FAM()){text(eur(tA),X.qa,y,9,true,'#152030',true);text(eur(tB),X.qb,y,9,true,'#152030',true)}y-=30}
+  if(c.fx.length){need(40);text(T('Spese fisse'),M,y,13,true);y-=8;line(y,'#152030',1);y-=16;
+    for(const f of c.fx){need(20);text(cut(f.name,40),M,y,10);text(FAM()?T('{a} paga',{a:N(f.from)}):T('{a} versa a {b}',{a:N(f.from),b:N(other(f.from))}),M+230,y,9,false,'#5b6878');text(paid[month+'_'+f.id]?T('Pagata'):T('Da pagare'),M+390,y,9,true,paid[month+'_'+f.id]?'#1d7a4c':'#b8401f');text(eur(+f.amount),W-M,y,10,true,'#152030',true);y-=8;line(y);y-=14}y-=10}
+  {const wn=all.filter(e=>Array.isArray(e.notes)&&e.notes.length);if(wn.length){need(50);text(T('Note sulle spese'),M,y,13,true);y-=8;line(y,'#152030',1);y-=16;
+    for(const e of wn){need(30);text(cut(e.desc,60)+' · '+eur(+e.amount),M,y,10,true);y-=14;for(const n of e.notes){const ws=String(n.text).replace(/\s+/g,' ').split(' ');let ln='',ls=[];for(const w of ws){if((ln+' '+w).trim().length>90){ls.push(ln);ln=w}else ln=(ln+' '+w).trim()}if(ln)ls.push(ln);
+      need(14+ls.length*13);text((n.by?N(n.by):'')+':',M+10,y,9,true,n.by==='A'?'#1f4fae':'#c25e0a');y-=12;for(const l of ls){text(l,M+10,y,10);y-=13}}y-=8}y-=6}}
+  if(!FAM()){
+  need(150);text(T('Come si arriva al saldo'),M,y,13,true);y-=8;line(y,'#152030',1);y-=18;
+  for(const [w,pd,q] of [['A',pdA,tA],['B',pdB,tB]]){const d=pd-q;
+    text(T('{n} ha pagato {p} di spese; la sua quota è {q}.',{n:N(w),p:eur(pd),q:eur(q)}),M,y,10);
+    text(d>=0?T('Deve ricevere {m}',{m:eur(d)}):T('Deve dare {m}',{m:eur(-d)}),W-M,y,10,true,d>=0?'#1d7a4c':'#b8401f',true);y-=18}
+  for(const f of c.fx){const p=!!paid[month+'_'+f.id];
+    text(T('{f}: {a} versa {m} a {b}',{f:cut(f.name,34),a:N(f.from),m:eur(+f.amount),b:N(other(f.from))}),M,y,10);
+    text(p?T('Già pagata'):T('Da versare'),W-M,y,10,true,p?'#1d7a4c':'#b8401f',true);y-=18}
+  y-=4;line(y+10);text(kindL+': '+$('verdict').textContent,M,y-6,12,true,v===0?'#1d7a4c':v>0?'#c25e0a':'#1f4fae');y-=30;
+  }
+  const nl=notes.filter(n=>n.month===month).sort((a,b)=>a.ts-b.ts);if(nl.length){need(50);text(T('Note e osservazioni'),M,y,13,true);y-=8;line(y,'#152030',1);y-=16;
+    for(const n of nl){const words=String(n.text).replace(/\s+/g,' ').split(' ');let ln='',lines=[];for(const w of words){if((ln+' '+w).trim().length>95){lines.push(ln);ln=w}else ln=(ln+' '+w).trim()}if(ln)lines.push(ln);
+      need(16+lines.length*13);text(`${n.by?N(n.by):''} · ${new Date(n.ts).toLocaleDateString(LOC())}`,M,y,9,true,n.by==='A'?'#1f4fae':'#c25e0a');y-=13;for(const l of lines){text(l,M,y,10);y-=13}y-=8}}
+  pages.push(ops.join('\n'));
+  // assemble
+  const objs=[];const add=s=>{objs.push(s);return objs.length};
+  const f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const pagesId=objs.length+1;add('');const kids=[];
+  pages.forEach((p,i)=>{const foot=`0.88 0.9 0.93 RG 0.7 w ${M} 40 m ${W-M} 40 l S\n`+pdfFirma(M,20)+`\nBT 0.45 0.45 0.45 rg /F1 8 Tf ${W-M-210} 28 Td (${enc(PDF_VER()+' · '+T('pagina {i} di {n}',{i:i+1,n:pages.length}))}) Tj ET`;const st=p+'\n'+foot;
+    const cs=add(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);
+    kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${cs} 0 R >>`))});
+  objs[pagesId-1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  const cat=add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+  let out='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const offs=[];
+  objs.forEach((o,i)=>{offs.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+  const xr=out.length;out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+  out+=`trailer\n<< /Size ${objs.length+1} /Root ${cat} 0 R >>\nstartxref\n${xr}\n%%EOF`;
+  const b=new Uint8Array(out.length);for(let i=0;i<out.length;i++)b[i]=out.charCodeAt(i)&255;return b}
+const pdfName=()=>FAM()?T('Spese {m}.pdf',{m:month}):isFinal()?T('Saldo finale {m}.pdf',{m:month}):T('Spese parziali al {d}.pdf',{d:today});
+let dl=null;try{claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
+$('pdfBtn').onclick=async()=>{if(!dl){flash(T('Il salvataggio del PDF non è disponibile qui.'));return}let bytes;try{bytes=buildPdf()}catch(e){console.error(e);flash(T('Errore nella creazione del PDF.'));return}
+  try{await dl.save({filename:pdfName(),data:bytes});flash(T('PDF pronto: ora puoi inviarlo.'))}catch(e){const c=e&&e.code;flash(c==='declined'?T('Salvataggio annullato.'):c==='host_unavailable'?T('Apri l\'app dal browser per salvare il PDF.'):c==='rate_limited'?T('Attendi un attimo e riprova.'):T('PDF non salvato: riprova.'))}};
+
+/* ---- esportazione / importazione (.dnl) e istruzioni ---- */
+const APPNAME='Spese condivise Dnl. App';
+const PLAY_SEARCH=n=>'https://play.google.com/store/search?q='+encodeURIComponent(n)+'&c=apps';
+function impDlg(title,msg,btns){$('impT').textContent=title;$('impM').textContent=msg;const w=$('impBtns');w.innerHTML='';
+  for(const b of btns){const el=document.createElement(b.href?'a':'button');el.textContent=b.label;el.type='button';el.className=b.primary?'primary':'';
+    el.style.cssText='flex:1;min-width:140px;display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:8px 14px;border-radius:12px;font-weight:600;text-decoration:none;margin:0;'+(b.primary?'':'background:var(--card);color:var(--ink)');
+    if(b.href){el.href=b.href;el.target='_blank';el.rel='noopener'}
+    el.addEventListener('click',()=>{$('impOv').classList.remove('on');if(b.fn)b.fn()});w.appendChild(el)}
+  $('impOv').classList.add('on')}
+$('impOv').onclick=ev=>{if(ev.target===$('impOv'))$('impOv').classList.remove('on')};
+const saveErr=e=>{const c=e&&e.code;return c==='declined'?T('Salvataggio annullato.'):c==='host_unavailable'?T('Apri l\'app dal browser per salvare il file.'):T('File non salvato: riprova.')};
+const fileBlob=u=>{const[h,b]=String(u).split(',');const t=(h.match(/data:([^;]+)/)||[])[1]||'application/octet-stream';const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:t})};
+async function buildExport(){
+  const ids=new Map();const add=d=>{if(d&&d.id)ids.set(d.id,{id:d.id,name:d.name||'',type:d.type||''})};
+  expenses.forEach(e=>(e.docs||[]).forEach(add));Object.values(rcs).forEach(r=>((r&&r.items)||[]).forEach(add));Object.values(settled).forEach(x=>((x&&x.receipts)||[]).forEach(add));
+  const files=[];let miss=0;
+  for(const f of ids.values()){try{const r=await fetch(blobUrl(f.id));if(!r.ok)throw 0;const bl=await r.blob();const data=await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=ko;fr.readAsDataURL(bl)});files.push({...f,type:f.type||bl.type,data})}catch(e){miss++;files.push({...f,data:null})}}
+  const c={...cfg};delete c.pinHash;
+  return{miss,out:{app:APPNAME,tipo:'spese-condivise',formato:2,versione:'R34',esportato:new Date().toISOString(),
+    config:c,spese:expenses,fisse:fixed,pagati:paid,saldi:settled,note:notes,ricevute:rcs,
+    personale:{io:me,pulsanti:myQuick,spese:pers,fisse:pfix,fissePagate:pfPaid},file:files}}}
+$('sExport').onclick=async()=>{const b=$('sExport');if(!dl){flash(T('Il salvataggio del file non è disponibile qui.'));return}
+  b.disabled=true;const t0=b.textContent;b.textContent=T('Preparo il file…');
+  try{
+    const{miss,out}=await buildExport();const bytes=new TextEncoder().encode(JSON.stringify(out));
+    const base=T('Spese condivise Dnl - copia dati {d}',{d:today});
+    try{await dl.save({filename:base+'.dnl',data:bytes})}catch(e){if(e&&(e.code==='declined'||e.code==='host_unavailable'))throw e;await dl.save({filename:base+'.dnl.json',data:bytes})}
+    flash(miss?T('File salvato. {n} allegati non scaricati.',{n:miss}):T('File salvato: conservalo in un posto sicuro.'));
+  }catch(e){console.error(e);flash(saveErr(e))}
+  b.disabled=false;b.textContent=t0};
+$('sImport').onclick=()=>{$('sImpFile').click()};
+$('sImpFile').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+  let d=null;try{d=JSON.parse(await f.text())}catch(e){}
+  const close={label:T('Chiudi')};
+  if(!d||typeof d!=='object'){impDlg(T('File non riconosciuto'),T('Questo file non è una copia dati di {a}. Scegli il file giusto.',{a:APPNAME}),[close]);return}
+  if(d.app!==APPNAME){const an=typeof d.app==='string'&&d.app.trim()?d.app.trim().slice(0,60):'';
+    if(!an){impDlg(T('File non riconosciuto'),T('Questo file non è una copia dati di {a}. Scegli il file giusto.',{a:APPNAME}),[close]);return}
+    impDlg(T('File di un\'altra applicazione'),T('Questo file è di {a}, non di {b}. Scegli il file giusto.',{a:an,b:APPNAME}),[{label:T('Vuoi scaricare l\'applicazione giusta?'),href:PLAY_SEARCH(an),primary:true},close]);return}
+  const nS=(d.spese||[]).length,nF=(d.fisse||[]).length;
+  impDlg(T('Importare i dati?'),T('Il file contiene {a} spese e {b} spese fisse. I dati con lo stesso codice verranno sostituiti, gli altri restano. Vuoi continuare?',{a:nS,b:nF}),[{label:T('Importa'),primary:true,fn:()=>doImport(d)},{label:T('Annulla')}])};
+async function doImport(d){
+  if(canW===false){flash(NOPERM());return}
+  flash(T('Importazione in corso…'));let lost=0;const map={};
+  try{
+    for(const x of (d.file||[])){if(!x||!x.id)continue;if(x.data&&assetsNS){try{const bl=fileBlob(x.data);const r=await assetsNS.upload(new File([bl],x.name||'file',{type:x.type||bl.type}));map[x.id]=r.id}catch(e){lost++;map[x.id]=x.id}}else{lost++;map[x.id]=x.id}}
+    const rm=a=>(Array.isArray(a)?a:[]).map(o=>({...o,id:map[o.id]||o.id}));
+    const c=d.config||{};cfg={...cfg,profile:c.profile||cfg.profile||'separated',nameC:c.nameC||'',nameA:c.nameA||cfg.nameA,nameB:c.nameB||cfg.nameB,dueDay:c.dueDay||cfg.dueDay||null};await put('config','main',{...cfg});
+    for(const e of (d.spese||[])){const o={...e};if(o.docs)o.docs=rm(o.docs);upsert(expenses,o);await put('expenses',o.id,o)}
+    for(const x of (d.fisse||[])){upsert(fixed,x);await put('fixed',x.id,x)}
+    for(const k of Object.keys(d.pagati||{})){paid[k]=true;await put('paid',k,{paid:true,ts:Date.now()})}
+    for(const [m,st] of Object.entries(d.saldi||{})){const o={...st};if(o.receipts)o.receipts=rm(o.receipts);settled[m]=o;await put('settled',m,o)}
+    for(const n of (d.note||[])){upsert(notes,n);await put('notes',n.id,n)}
+    for(const [m,r] of Object.entries(d.ricevute||{})){const o={items:rm(r&&r.items)};rcs[m]=o;await put('receipts',m,o)}
+    const P=d.personale;if(P&&db&&uidP){for(const p of (P.spese||[])){upsert(pers,p);try{await pRef(p.id).set(p)}catch(e){}}
+      for(const f of (P.fisse||[])){upsert(pfix,f);try{await db.doc(`data/users/${uidP}/lists/fisse/${f.id}`).set(f)}catch(e){}}
+      for(const k of Object.keys(P.fissePagate||{})){pfPaid[k]=true;try{await db.doc(`data/users/${uidP}/lists/fissepagate/${k}`).set({paid:true})}catch(e){}}
+      if(Array.isArray(P.pulsanti)){myQuick=[...new Set([...myQuick,...P.pulsanti.map(String)])].slice(0,40);drawQuick();saveQuick()}}
+    render();flash(lost?T('Dati importati. {n} allegati non recuperati.',{n:lost}):T('Dati importati.'));
+  }catch(e){console.error(e);flash(T('Importazione non riuscita: riprova.'))}}
+/* istruzioni per l'utente (PDF) */
+const GUIDE=()=>[
+ ['A cosa serve','Un registro per dividere le spese tra due persone: ognuna ha la sua colonna e a fine mese l\'app calcola il saldo.'],
+ ['Aggiungere una spesa','Inserisci importo, descrizione e data, scegli chi ha pagato e come si divide: da dividere (a metà o con una percentuale), solo di chi paga, oppure tutta dell\'altro. La spesa compare nella colonna di chi l\'ha pagata.'],
+ ['Spese fisse','In Impostazioni aggiungi le spese fisse mensili, come l\'assegno di mantenimento. Ogni mese tocca «Pagata» quando è stata versata.'],
+ ['Saldo parziale e saldo finale','Finché il mese non è chiuso vedi il saldo parziale. Dal primo giorno del mese successivo c\'è il saldo finale, da pagare entro il giorno scelto nelle Impostazioni.'],
+ ['Pagare il saldo','Chi deve pagare allega la ricevuta del bonifico, tocca «Segna come pagato» e avvisa l\'altra persona con WhatsApp. L\'altra persona controlla e conferma di aver ricevuto il denaro.'],
+ ['Controllare le spese','Chi non ha pagato una spesa può confermarla o contestarla e scrivere una nota. I mesi passati sono bloccati: si possono solo aggiungere note.'],
+ ['Spese personali','Nella scheda «Personali» tieni le tue spese private: le vedi solo tu. Puoi aggiungere spese fisse personali (affitto, mutuo, bollo) e creare un PDF.'],
+ ['PDF e copia dei dati','Dal saldo puoi condividere il PDF del mese. In Impostazioni, «Esporta tutti i dati» salva un file di backup (.dnl) e «Importa dati» lo ricarica.'],
+ ['Profili: Famiglia e Separati','In Impostazioni scegli il profilo. «Separati» è per genitori separati o divorziati: saldo, conferme, spese fisse del tribunale. «Famiglia» è per chi vive insieme: si vede solo quanto ha speso ognuno, senza saldo, e si può aggiungere una terza persona.'],
+ ['Lingua','In Impostazioni puoi scegliere la lingua: italiano, inglese, spagnolo, tedesco o francese.'],
+ ...(window.__guideExtra?window.__guideExtra():[]),
+ ['Assistenza','Per domande scrivi a dnl.lab.idea@gmail.com']];
+function buildGuidePdf(){const w=pdfWriter(),{M,W,st}=w;const g='#5b6878';
+  const wrap=(t,n)=>{const ws=String(t).split(' ');const out=[];let l='';for(const x of ws){if((l+' '+x).trim().length>n){out.push(l);l=x}else l=(l+' '+x).trim()}if(l)out.push(l);return out};
+  w.text(T('Istruzioni per l\'uso'),M,st.y-8,22,true);st.y-=32;
+  w.text(APPNAME+' · '+T('Versione')+' R34',M,st.y,10,false,g);st.y-=26;
+  GUIDE().forEach(([h,t],i)=>{const ls=wrap(T(t),92);if(st.y-(30+ls.length*14)<M+40)w.newPage();
+    w.text((i+1)+'. '+T(h),M,st.y,12.5,true);st.y-=17;for(const l of ls){w.text(l,M+14,st.y,10.5);st.y-=14}st.y-=12});
+  return w.finish('')}
+$('sGuide').onclick=async()=>{if(!dl){flash(T('Il salvataggio del PDF non è disponibile qui.'));return}let bytes;try{bytes=buildGuidePdf()}catch(e){console.error(e);flash(T('Errore nella creazione del PDF.'));return}
+  try{await dl.save({filename:T('Istruzioni Spese condivise Dnl. App.pdf'),data:bytes});flash(T('PDF pronto: ora puoi inviarlo.'))}catch(e){flash(saveErr(e))}};
+
+/* ---- spese personali (private) ---- */
+const CATS=['Casa','Spesa','Auto','Figli','Salute','Svago','Altro'];
+let me=null,uidP=null,pers=[],pEdit=null,pcat='Casa',pfix=[],pfPaid={};
+const mesiN=i=>new Date(2024,i,1).toLocaleDateString(LOC(),{month:'long'});
+const pfDue=f=>(f.since||'')<=month&&(f.freq!=='y'||+month.slice(5)===+f.m);
+const pRef=id=>db.doc(`data/users/${uidP}/lists/personali/${id}`);
+function renderPers(){
+  if(!$('vPers'))return;
+  $('pWho').hidden=!!me||!uidP;
+  for(const b of $('pWhoSeg').children)b.textContent=N(b.dataset.v);
+  $('pCat').innerHTML=CATS.map(c=>`<button type="button" data-v="${c}" aria-pressed="${c===pcat}">${esc(T(c))}</button>`).join('');
+  const own=pers.filter(p=>(p.date||'').startsWith(month));
+  const linked=[];
+  if(me&&!FAM()){for(const e of expenses.filter(e=>(e.date||'').startsWith(month))){const q=me==='A'?burdenA(e):(+e.amount||0)-burdenA(e);if(q>0.004)linked.push({id:e.id,desc:e.desc,date:e.date,amount:Math.round(q*100)/100,cat:'Figli e condivise',link:true,qa:q,qt:+e.amount})}
+    for(const f of fixed.filter(f=>(f.since||'')<=month&&f.from===me))linked.push({id:'fx'+f.id,desc:f.name,date:month+'-01',amount:+f.amount,cat:'Figli e condivise',link:true,st:paid[month+'_'+f.id]?'p':'d'})}
+  const pfx=pfix.filter(pfDue).map(f=>({id:'pf'+f.id,desc:f.name,date:month+'-01',amount:+f.amount,cat:'Spese fisse',link:true,fixedP:true,st:pfPaid[month+'_'+f.id]?'p':'d'}));
+  $('pfList').innerHTML=pfix.length?pfix.map(f=>{const due=pfDue(f),pd=!!pfPaid[month+'_'+f.id];return`<div class="fx"><div class="n"><b>${esc(f.name)}</b><small>${f.freq==='y'?esc(T('ogni anno a {m}',{m:mesiN((+f.m||1)-1)})):esc(T('ogni mese'))}</small></div><b class="money">${eur(+f.amount)}</b>${due?`<button class="chk" data-pfp="${esc(f.id)}" aria-pressed="${pd}">${esc(pd?T('✓ Pagata'):T('Da pagare'))}</button>`:'<span class="mute" style="font-size:13px;min-width:120px;text-align:center">'+esc(T('non in questo mese'))+'</span>'}<button data-pfx="${esc(f.id)}" aria-label="${esc(T('Rimuovi'))}" style="width:44px;padding:0">✕</button></div>`}).join(''):'<div class="empty" style="padding:6px 4px 10px">'+esc(T('Nessuna spesa fissa personale.'))+'</div>';
+  const all=[...own,...linked,...pfx];const listItems=own.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  const sOwn=own.reduce((t,p)=>t+(+p.amount||0),0),sLink=linked.reduce((t,p)=>t+p.amount,0),sFix=pfx.reduce((t,p)=>t+p.amount,0),tot=sOwn+sLink+sFix;
+  $('pTot').textContent=eur(tot);
+  $('pSub').textContent=T('{a} di spese varie · {b} di spese fisse',{a:eur(sOwn),b:eur(sFix)})+(me?' · '+T('{a} dalle spese condivise',{a:eur(sLink)}):'');
+  const by={};for(const p of all)by[p.cat||'Altro']=(by[p.cat||'Altro']||0)+p.amount*1;
+  const mx=Math.max(1,...Object.values(by));
+  $('pCats').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cbar"><span>${esc(T(k))}</span><span class="t"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><b class="money">${eur(v)}</b></div>`).join('');
+  $('pList').innerHTML=(listItems.length?listItems.map(p=>`<button class="item${p.link?' link':''}" data-p="${esc(p.id)}"${p.link?' data-link="1"':''}><span class="d">${esc(p.desc)}<small>${esc(new Date(p.date+'T12:00').toLocaleDateString(LOC(),{day:'numeric',month:'short'}))}<span class="tag">${esc(p.link?(p.qa!=null?T('quota di {a} su {b}',{a:eur(p.qa),b:eur(p.qt)}):T(p.st==='p'?'fissa · pagata':'fissa · da pagare')):T(p.cat||'Altro'))}</span></small></span><b class="money">${eur(p.amount)}</b>${p.link?`<span class="edit" style="color:var(--mute)">${esc(p.fixedP?T('Fissa'):T('Condivisa'))}</span>`:'<span class="edit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>'+esc(T('Modifica'))+'</span>'}</button>`).join('')  :'<div class="empty">'+esc(T('Nessuna spesa personale questo mese.'))+'</div>')+(me?`<button class="golink" id="pGo"><span><b>Spese condivise Dnl. App</b>${(()=>{const q=linked.filter(x=>!x.id.startsWith('fx')).reduce((t,x)=>t+x.amount,0);const fx=linked.filter(x=>x.id.startsWith('fx'));return `<small>${esc(T('Quota delle spese divise: {m}',{m:eur(q)}))}</small>`+fx.map(x=>`<small>${esc(x.desc)}: ${eur(x.amount)} · ${esc(x.st==='p'?T('pagato'):T('da versare'))}</small>`).join('')})()}</span><b class="money">${eur(sLink)}</b><span class="edit">${esc(T('Apri ›'))}</span></button>`:'');
+  window.__pers={own,linked,pfx,sOwn,sLink,sFix,tot,by};
+}
+function pReset(){pEdit=null;$('pf').reset();$('pDate').value=month===today.slice(0,7)?today:month+'-01';$('pfT').textContent=T('Nuova spesa personale');$('pSave').textContent=T('Aggiungi spesa personale');$('pCancel').style.display='none';$('pDel').style.display='none';renderPers()}
+$('pDate').value=today;
+$('pCat').onclick=ev=>{const v=ev.target.dataset?.v;if(v){pcat=v;renderPers()}};
+$('pWhoSeg').onclick=async ev=>{const v=ev.target.dataset?.v;if(!v||!db||!uidP)return;me=v;renderPers();try{await db.doc(`data/users/${uidP}/settings/main`).set({me:v,quick:myQuick})}catch(e){flash(T('Salvataggio non riuscito.'))}};
+$('pf').onsubmit=async ev=>{ev.preventDefault();if(!db||!uidP){flash(T('Apri l\'app con il tuo account per salvare.'));return}
+  const amt=parseAmt($('pAmt').value);if(!(amt>0)){flash(T('Inserisci un importo valido.'));return}
+  const p={id:pEdit||uid(),amount:Math.round(amt*100)/100,desc:$('pDesc').value.trim(),date:$('pDate').value,cat:pcat,ts:Date.now()};
+  upsert(pers,p);const was=pEdit;if(p.date.slice(0,7)!==month)month=p.date.slice(0,7);pReset();render();flash(was?T('Spesa aggiornata.'):T('Spesa personale aggiunta.'));
+  try{await pRef(p.id).set(p)}catch(e){flash(T('Salvataggio non riuscito: riprova.'))}};
+$('pCancel').onclick=()=>pReset();
+$('pDel').onclick=async()=>{const x=pers.find(y=>y.id===pEdit);if(!x)return;pers=pers.filter(y=>y.id!==x.id);pReset();render();
+  try{await pRef(x.id).delete()}catch(e){}flash(T('Spesa eliminata.'),async()=>{upsert(pers,x);render();try{await pRef(x.id).set(x)}catch(e){}})};
+$('pList').onclick=ev=>{if(ev.target.closest('#pGo')){location.hash='';scrollTo({top:0,behavior:'smooth'});return}const b=ev.target.closest('[data-p]');if(!b)return;if(b.dataset.link){if(b.dataset.p.startsWith('pf'))$('pfList').scrollIntoView({behavior:'smooth',block:'center'});else location.hash='';return}
+  const p=pers.find(x=>x.id===b.dataset.p);if(!p)return;pEdit=p.id;$('pAmt').value=String(p.amount).replace('.',',');$('pDesc').value=p.desc;$('pDate').value=p.date;pcat=p.cat||'Altro';
+  $('pfT').textContent=T('Modifica spesa personale');$('pSave').textContent=T('Salva modifiche');$('pCancel').style.display='block';$('pDel').style.display='block';renderPers();$('pf').scrollIntoView({behavior:'smooth',block:'center'})};
+
+const drawMesi=()=>{const v=$('fxM').value;$('fxM').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${esc(mesiN(i))}</option>`).join('');if(v)$('fxM').value=v};drawMesi();
+$('fxF').onchange=()=>{$('fxMw').style.display=$('fxF').value==='y'?'grid':'none';$('fxM').value=+month.slice(5)};
+$('fxAdd').onclick=async()=>{if(!db||!uidP){flash(T('Apri l\'app con il tuo account per salvare.'));return}
+  const n=$('fxN').value.trim(),a=parseAmt($('fxA').value);
+  if(!n){$('fxN').focus();flash(T('Scrivi il nome, es. affitto.'));return}if(!(a>0)){$('fxA').focus();flash(T('Inserisci un importo valido.'));return}
+  const f={id:uid(),name:n,amount:Math.round(a*100)/100,freq:$('fxF').value,m:+$('fxM').value||1,since:month};
+  upsert(pfix,f);$('fxN').value='';$('fxA').value='';renderPers();flash(T('Spesa fissa aggiunta.'));
+  try{await db.doc(`data/users/${uidP}/lists/fisse/${f.id}`).set(f)}catch(e){flash(T('Salvataggio non riuscito.'))}};
+$('pfList').onclick=async ev=>{const t=ev.target.closest('button');if(!t||!db||!uidP)return;
+  if(t.dataset.pfp){const k=month+'_'+t.dataset.pfp,r=db.doc(`data/users/${uidP}/lists/fissepagate/${k}`);if(pfPaid[k]){delete pfPaid[k];renderPers();try{await r.delete()}catch(e){}}else{pfPaid[k]=true;renderPers();try{await r.set({paid:true})}catch(e){}}}
+  if(t.dataset.pfx){const x=pfix.find(f=>f.id===t.dataset.pfx);if(!x)return;pfix=pfix.filter(f=>f.id!==x.id);renderPers();try{await db.doc(`data/users/${uidP}/lists/fisse/${x.id}`).delete()}catch(e){}
+    flash(T('Spesa fissa rimossa.'),async()=>{upsert(pfix,x);renderPers();try{await db.doc(`data/users/${uidP}/lists/fisse/${x.id}`).set(x)}catch(e){}})}};
+
+function pdfWriter(){const W=595,H=842,M=48,pages=[];let ops=[];const st={y:H-M};
+  const enc=t=>Array.from(String(t).replace(/ | /g,' '),ch=>{if(WA[ch])return WA[ch];if(ch==='·')return'\\267';if(ch==='('||ch===')'||ch==='\\')return'\\'+ch;const k=ch.charCodeAt(0);return k<32||k>255?'?':ch}).join('');
+  const col=h=>{const n=parseInt(h.slice(1),16);return`${((n>>16)/255).toFixed(3)} ${((n>>8&255)/255).toFixed(3)} ${((n&255)/255).toFixed(3)}`};
+  const w={W,H,M,st,
+    text:(s,x,y,sz=10,b=false,c='#152030',r=false)=>{s=String(s).replace(/ | /g,' ');if(r)x-=s.length*sz*0.52;ops.push(`BT ${col(c)} rg /${b?'F2':'F1'} ${sz} Tf ${x.toFixed(1)} ${y.toFixed(1)} Td (${enc(s)}) Tj ET`)},
+    line:(y,c='#e1e6ee',lw=0.7)=>ops.push(`${col(c)} RG ${lw} w ${M} ${y} m ${W-M} ${y} l S`),
+    rect:(x,y,ww,h,c)=>ops.push(`${col(c)} rg ${x} ${y} ${ww} ${h} re f`),
+    newPage:()=>{pages.push(ops.join('\n'));ops=[];st.y=H-M},
+    cut:(s,n)=>{s=String(s);return s.length>n?s.slice(0,n-1)+'.':s},
+    finish:(foot)=>{pages.push(ops.join('\n'));const objs=[];const add=x=>{objs.push(x);return objs.length};
+      const f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+      const pid=objs.length+1;add('');const kids=[];
+      pages.forEach((pg,i)=>{const t=pg+`\n0.88 0.9 0.93 RG 0.7 w ${M} 40 m ${W-M} 40 l S\n`+pdfFirma(M,20)+`\nBT 0.45 0.45 0.45 rg /F1 8 Tf ${W-M-210} 28 Td (${enc(PDF_VER()+' · '+T('pagina {i} di {n}',{i:i+1,n:pages.length}))}) Tj ET`;const cs=add(`<< /Length ${t.length} >>\nstream\n${t}\nendstream`);
+        kids.push(add(`<< /Type /Page /Parent ${pid} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${cs} 0 R >>`))});
+      objs[pid-1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;const cat=add(`<< /Type /Catalog /Pages ${pid} 0 R >>`);
+      let out='%PDF-1.4\n';const offs=[];objs.forEach((o,i)=>{offs.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+      const xr=out.length;out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root ${cat} 0 R >>\nstartxref\n${xr}\n%%EOF`;
+      const b=new Uint8Array(out.length);for(let i=0;i<out.length;i++)b[i]=out.charCodeAt(i)&255;return b}};
+  return w}
+function buildPersPdf(){renderPers();const d=window.__pers,w=pdfWriter(),{M,W,st}=w;const g='#5b6878';
+  const need=h=>{if(st.y-h<M+30)w.newPage()};const mon=$('mLabel').textContent;
+  w.text(T('Spese personali'),M,st.y-8,20,true);st.y-=30;
+  w.text(`${mon.charAt(0).toUpperCase()+mon.slice(1)}${me?' · '+N(me):''}`,M,st.y,11,false,g);st.y-=14;
+  w.text(T('Creato il {d}',{d:new Date().toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'})}),M,st.y,9,false,g);st.y-=24;
+  w.rect(M,st.y-56,W-2*M,62,'#f4f6f9');w.text(T('SPESO QUESTO MESE'),M+14,st.y-14,9,true,g);w.text(eur(d.tot),M+14,st.y-40,20,true);st.y-=72;
+  [[T('Spese varie'),d.sOwn],[T('Spese fisse'),d.sFix],[T('Quota spese condivise'),d.sLink]].forEach(([l,n],i)=>{const x=M+i*((W-2*M)/3);w.text(l,x,st.y,9,false,g);w.text(eur(n),x,st.y-16,13,true)});st.y-=44;
+  w.text(T('Per categoria'),M,st.y,13,true);st.y-=8;w.line(st.y,'#152030',1);st.y-=16;
+  for(const [k,v] of Object.entries(d.by).sort((a,b)=>b[1]-a[1])){need(20);w.text(T(k),M,st.y,10);w.text(eur(v),W-M,st.y,10,true,'#152030',true);st.y-=8;w.line(st.y);st.y-=14}
+  st.y-=10;
+  const sec=(title,rows,cols)=>{if(!rows.length)return;need(60);w.text(title,M,st.y,13,true);st.y-=8;w.line(st.y,'#152030',1);st.y-=16;
+    for(const r of rows){need(20);cols(r);st.y-=8;w.line(st.y);st.y-=14}st.y-=10};
+  const dd=x=>new Date(x+'T12:00').toLocaleDateString(LOC(),{day:'2-digit',month:'2-digit'});
+  sec(T('Spese fisse'),d.pfx,r=>{w.text(w.cut(r.desc,40),M,st.y,10);w.text(r.st==='p'?T('Pagata'):T('Da pagare'),M+300,st.y,9,true,r.st==='p'?'#1d7a4c':'#b8401f');w.text(eur(r.amount),W-M,st.y,10,true,'#152030',true)});
+  sec(T('Spese varie'),d.own.slice().sort((a,b)=>a.date.localeCompare(b.date)),r=>{w.text(dd(r.date),M,st.y,9,false,g);w.text(w.cut(r.desc,40),M+40,st.y,10);w.text(T(r.cat||'Altro'),M+300,st.y,9,false,g);w.text(eur(+r.amount),W-M,st.y,10,true,'#152030',true)});
+  sec('Spese condivise Dnl. App',d.linked,r=>{w.text(r.id.startsWith('fx')?'':dd(r.date),M,st.y,9,false,g);w.text(w.cut(r.desc,36),M+40,st.y,10);w.text(w.cut(r.qa!=null?T('quota di {a} su {b}',{a:eur(r.qa),b:eur(r.qt)}):T(r.st==='p'?'spesa fissa · pagata':'spesa fissa · da versare'),30),M+270,st.y,9,false,g);w.text(eur(r.amount),W-M,st.y,10,true,'#152030',true)});
+  need(30);w.line(st.y+10,'#152030',1);w.text(T('Totale del mese'),M,st.y-6,12,true);w.text(eur(d.tot),W-M,st.y-6,12,true,'#152030',true);
+  return w.finish('Spese personali · Spese condivise Dnl. App')}
+$('pPdf').onclick=async()=>{if(!dl){flash(T('Il salvataggio del PDF non è disponibile qui.'));return}let bytes;try{bytes=buildPersPdf()}catch(e){console.error(e);flash(T('Errore nella creazione del PDF.'));return}
+  try{await dl.save({filename:T('Spese-personali-{m}.pdf',{m:month}),data:bytes});flash(T('PDF pronto: ora puoi inviarlo.'))}catch(e){const c=e&&e.code;flash(c==='declined'?T('Salvataggio annullato.'):c==='host_unavailable'?T('Apri l\'app dal browser per salvare il PDF.'):T('PDF non salvato: riprova.'))}};
+
+
+const QUICK=[['Mutuo','m'],['Affitto','m'],['Bollo auto','y'],['Assicurazione auto','y'],['Luce','m'],['Gas','m'],['Telefono','m'],['Condominio','m']];
+let myQuick=[];
+function drawQuick(){const all=[...QUICK.map(q=>({n:q[0],f:q[1]})),...myQuick.map(q=>({n:q,f:'m',c:1}))];
+  $('fxQ').innerHTML=all.map(q=>`<button type="button" data-q="${esc(q.c?q.n:T(q.n))}" data-f="${q.f}">+ ${esc(q.c?q.n:T(q.n))}${q.c?`<span data-rmq="${esc(q.n)}" aria-label="${esc(T('Rimuovi tasto'))}" style="margin-left:6px;opacity:.55">✕</span>`:''}</button>`).join('')+'<button type="button" id="fxNewB" style="border:2px dashed var(--line);background:transparent">+ '+esc(T('Nuovo tasto'))+'</button>'}
+async function saveQuick(){if(!db||!uidP)return;try{await db.doc(`data/users/${uidP}/settings/main`).set({me:me||null,quick:myQuick})}catch(e){flash(T('Salvataggio non riuscito.'))}}
+drawQuick();
+$('fxQ').onclick=ev=>{const rm=ev.target.closest('[data-rmq]');if(rm){myQuick=myQuick.filter(x=>x!==rm.dataset.rmq);drawQuick();saveQuick();flash(T('Tasto rimosso.'));return}
+  if(ev.target.closest('#fxNewB')){$('fxNewW').style.display='flex';$('fxNew').focus();return}
+  const b=ev.target.closest('[data-q]');if(!b)return;$('fxN').value=b.dataset.q;$('fxF').value=b.dataset.f;$('fxF').onchange();$('fxA').focus();flash(T('Scrivi l\'importo di {n} e tocca Aggiungi.',{n:b.dataset.q.toLowerCase()}))};
+$('fxNewOk').onclick=()=>{const n=$('fxNew').value.trim().slice(0,30);if(!n){$('fxNew').focus();return}
+  if(!myQuick.includes(n)&&!QUICK.some(q=>q[0]===n||T(q[0])===n))myQuick.push(n);$('fxNew').value='';$('fxNewW').style.display='none';drawQuick();saveQuick();
+  $('fxN').value=n;$('fxF').value='m';$('fxF').onchange();$('fxA').focus();flash(T('Tasto «{n}» creato: resta salvato per le prossime volte.',{n:n}))};
+$('fxNew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('fxNewOk').click()}};
+function route(){const P=location.hash==='#personali';$('vShared').hidden=P;$('vPers').hidden=!P;$('fab').style.display=P?'none':'';$('tS').toggleAttribute('aria-current',!P);$('tP').toggleAttribute('aria-current',P);if(P)$('tP').setAttribute('aria-current','page');else $('tS').setAttribute('aria-current','page');renderPers()}
+window.addEventListener('hashchange',route);
+
+async function putSettled(m,st){if(st)settled[m]=st;else delete settled[m];render();if(canW===false){flash(NOPERM());resync();return}try{if(db){if(st)await db.doc('settled/'+m).set(st);else await db.doc('settled/'+m).delete()}}catch(e){flash(NOPERM());resync()}}
+$('settleBtn').onclick=()=>{const m=month,st=settled[m],c=calc(),v=Math.round(c.net*100)/100;
+  if(!st){putSettled(m,{paid:true,by:me,ts:Date.now(),amount:Math.abs(v),verdict:$('verdict').textContent,confirmed:false});flash(T('Segnato come pagato: ora {n} deve confermare.',{n:N(other(me))}));return}
+  if(!st.confirmed){if(me===st.by){putSettled(m,null);flash(T('Pagamento annullato.'))}else{putSettled(m,{...st,confirmed:true,cts:Date.now()});flash(T('Ricezione confermata.'))}return}
+  if(me!==st.by){const x={...st,confirmed:false};delete x.cts;putSettled(m,x);flash(T('Conferma annullata.'))}};
+$('settleWhoSeg').onclick=async ev=>{const v=ev.target.dataset?.v;if(!v)return;me=v;render();if(db&&uidP){try{await db.doc(`data/users/${uidP}/settings/main`).set({me:v,quick:myQuick})}catch(e){}}};
+
+/* ---- note ---- */
+function renderNotes(){if(!$('noteList'))return;for(const x of $('noteWhoSeg').children)x.textContent=N(x.dataset.v);$('noteWho').hidden=!!me;
+  const list=notes.filter(n=>n.month===month).sort((a,b)=>a.ts-b.ts);
+  $('noteList').innerHTML=list.length?list.map(n=>`<div class="note" style="border-left-color:${n.by==='A'?'var(--a)':n.by==='B'?'var(--b)':n.by==='C'?'var(--c)':'var(--line)'}"><div class="h"><b>${esc(n.by?N(n.by):'—')}</b><span>${esc(new Date(n.ts).toLocaleDateString(LOC(),{day:'numeric',month:'short'}))} ${esc(new Date(n.ts).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'}))}${n.by===me?` <button type="button" data-nd="${esc(n.id)}" aria-label="${esc(T('Elimina nota'))}" style="min-height:28px;padding:0 8px;margin-left:6px;background:transparent">✕</button>`:''}</span></div><p>${esc(n.text)}</p></div>`).join(''):'<div class="empty" style="padding:6px 4px">'+esc(T('Nessuna nota per questo mese.'))+'</div>'}
+$('noteWhoSeg').onclick=async ev=>{const v=ev.target.dataset?.v;if(!v)return;me=v;render();if(db&&uidP){try{await db.doc(`data/users/${uidP}/settings/main`).set({me:v,quick:myQuick})}catch(e){}}};
+$('noteAdd').onclick=async()=>{const t=$('noteTxt').value.trim();if(!t){$('noteTxt').focus();return}if(!me){flash(T('Prima scegli chi sei.'));return}
+  const n={id:uid(),month,by:me,text:t.slice(0,1000),ts:Date.now()};upsert(notes,n);$('noteTxt').value='';renderNotes();flash(T('Nota aggiunta.'));
+  if(canW===false){flash(NOPERM());resync();return}try{if(db)await db.doc('notes/'+n.id).set(n)}catch(e){flash(NOPERM());resync()}};
+$('noteList').onclick=async ev=>{const b=ev.target.closest('[data-nd]');if(!b)return;const x=notes.find(n=>n.id===b.dataset.nd);if(!x)return;notes=notes.filter(n=>n.id!==x.id);renderNotes();
+  try{if(db)await db.doc('notes/'+x.id).delete()}catch(e){}flash(T('Nota eliminata.'),async()=>{upsert(notes,x);renderNotes();try{if(db)await db.doc('notes/'+x.id).set(x)}catch(e){}})};
+
+/* ---- ricevute ---- */
+function renderReceipts(){const w=$('rcWrap');if(!w)return;const v=Math.round(calc().net*100)/100,st=settled[month];w.hidden=!isFinal()||(v===0&&!st);if(w.hidden)return;
+  const rc=rcOf(month);
+  $('rcList').innerHTML=rc.length?rc.map((r,i)=>{const u=blobUrl(r.id);const img=String(r.type||'').startsWith('image/');
+    return `<span style="display:inline-flex;align-items:center;gap:8px;background:var(--card);border-radius:12px;padding:6px 8px">${img?`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${esc(T('Ricevuta'))}" style="width:56px;height:56px;object-fit:cover;border-radius:8px;display:block"></a>`:''}<a href="${u}" target="_blank" rel="noopener" style="color:var(--a);font-weight:600;font-size:14px">${esc(String(r.name||T('Ricevuta')).slice(0,28))}</a><small class="mute">${esc(r.by?N(r.by):'')}</small><button type="button" data-rcd="${i}" aria-label="${esc(T('Rimuovi ricevuta'))}" style="min-height:32px;padding:0 8px;background:transparent">✕</button></span>`}).join(''):'<span class="mute" style="font-size:14px">'+esc(T('Nessuna ricevuta allegata.'))+'</span>';
+  $('rcLbl').style.display=assetsNS?'flex':'none';
+  if(!assetsNS&&!rc.length)$('rcList').innerHTML='<span class="mute" style="font-size:14px">'+esc(T('Allegare file non è disponibile con questo accesso.'))+'</span>'}
+$('rcFile').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;const m=month;if(!assetsNS)return;if(canW===false){flash(NOPERM());return}
+  if(f.size>32*1024*1024){flash(T('File troppo grande (massimo 32 MB).'));return}
+  flash(T('Caricamento della ricevuta…'));
+  try{const r=await assetsNS.upload(f);const items=[...rcOf(m),{id:r.id,name:f.name,type:r.contentType||f.type,by:me||null,ts:Date.now()}];await putRc(m,items);flash(settled[m]?T('Ricevuta allegata.'):T('Ricevuta allegata. Ora tocca «Segna come pagato».'))}
+  catch(e){flash(e&&e.code==='unsupported_type'?String(e.message||T('Tipo di file non consentito.')):T('Caricamento non riuscito: riprova.'))}};
+$('rcList').onclick=async ev=>{const b=ev.target.closest('[data-rcd]');if(!b)return;const m=month;const rc=[...rcOf(m)];rc.splice(+b.dataset.rcd,1);await putRc(m,rc);flash(T('Ricevuta tolta.'))};
+function rcOf(m){const a=rcs[m]&&Array.isArray(rcs[m].items)?rcs[m].items:[];const b=settled[m]&&Array.isArray(settled[m].receipts)?settled[m].receipts:[];return [...b,...a]}
+async function putRc(m,items){const old=settled[m]&&settled[m].receipts;if(old&&old.length){const st={...settled[m]};delete st.receipts;settled[m]=st;try{if(db)await db.doc('settled/'+m).set(st)}catch(e){}}rcs[m]={items};render();try{if(db)await db.doc('receipts/'+m).set({items})}catch(e){flash(NOPERM())}}
+
+/* ---- conferma / contesta / documenti per spesa ---- */
+let openNote=null,noteDraft='';
+function actBar(e){const past=(e.date||'').slice(0,7)<curMonth;const rv=e.review||null,pay=e.paidBy,oth=other(pay),canRev=!!me&&me!==pay&&!past;
+  const ok=rv&&rv.state==='ok',no=rv&&rv.state==='no';
+  const docs=(Array.isArray(e.docs)?e.docs:[]).map((d,i)=>{const u=blobUrl(d.id);const img=String(d.type||'').startsWith('image/');return `<span class="doc">${img?`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt=""></a>`:''}<a href="${u}" target="_blank" rel="noopener" style="color:var(--a);font-weight:600">${esc(String(d.name||T('Documento')).slice(0,18))}</a>${past?'':`<button type="button" data-dd="${esc(e.id)}" data-i="${i}" aria-label="${esc(T('Rimuovi documento'))}" style="min-height:28px;padding:0 6px;border:0;background:transparent">✕</button>`}</span>`}).join('');
+  const rvBtns=FAM()?'':canRev?`<button type="button" class="okb" data-rv="ok" data-id="${esc(e.id)}" aria-pressed="${ok}">${esc(T('✓ Confermata'))}</button><button type="button" class="nob" data-rv="no" data-id="${esc(e.id)}" aria-pressed="${no}">${esc(T('✗ Contestata'))}</button>`
+    :`<span class="st">${ok?`<b style="color:#1d7a4c">${esc(T('✓ Confermata da {n}',{n:N(oth)}))}</b>`:no?`<b style="color:#c0392b">${esc(T('✗ Contestata da {n}',{n:N(oth)}))}</b>`:past?esc(T('Non controllata')):esc(T('In attesa che {n} controlli',{n:N(oth)}))}${!me&&!past?' · <a href="#" data-who="1" style="color:var(--a)">'+esc(T('sei {n}?',{n:N(oth)}))+'</a>':''}</span>`;
+  const att=assetsNS&&!past?`<label>📎 ${esc(T('Documento'))}<input type="file" accept="image/*,application/pdf" data-up="${esc(e.id)}" style="display:none"></label>`:'';
+  const ns=Array.isArray(e.notes)?e.notes:[];const open=openNote===e.id;
+  const nb=`<button type="button" data-nt="${esc(e.id)}" aria-expanded="${open}">💬 ${esc(past?T('Aggiungi nota'):T('Nota'))}${ns.length?' ('+ns.length+')':''}</button>`;
+  const nl=ns.length&&!open?`<div style="flex-basis:100%;font-size:13px;color:var(--ink)"><b>${esc(ns[ns.length-1].by?N(ns[ns.length-1].by):'')}:</b> ${esc(String(ns[ns.length-1].text).slice(0,90))}${String(ns[ns.length-1].text).length>90?'…':''}</div>`:'';
+  const box=open?`<div style="flex-basis:100%;margin-top:4px">${ns.map((n,i)=>`<div class="note" style="margin-top:6px;border-left-color:${n.by==='A'?'var(--a)':n.by==='B'?'var(--b)':n.by==='C'?'var(--c)':'var(--line)'}"><div class="h"><b>${esc(n.by?N(n.by):'—')}</b><span>${esc(new Date(n.ts).toLocaleDateString(LOC(),{day:'numeric',month:'short'}))}${n.by&&n.by===me?` <button type="button" data-ntd="${esc(e.id)}" data-i="${i}" aria-label="${esc(T('Elimina nota'))}" style="min-height:26px;padding:0 6px;border:0;background:transparent">✕</button>`:''}</span></div><p>${esc(n.text)}</p></div>`).join('')}<textarea id="ntTxt" placeholder="${esc(T('Es. «Non l\'ho pagata perché…»'))}" maxlength="600" style="margin-top:6px;min-height:70px">${esc(noteDraft)}</textarea><div style="display:flex;gap:6px;margin-top:6px"><button type="button" data-nts="${esc(e.id)}" style="flex:1;background:var(--ink);color:var(--bg)">${esc(T('Aggiungi nota'))}</button><button type="button" data-nt="${esc(e.id)}">${esc(T('Chiudi'))}</button></div></div>`:'';
+  return `<div class="ab">${rvBtns}${att}${nb}${docs}${nl}${box}</div>`}
+async function saveExp(e){upsert(expenses,e);render();await put('expenses',e.id,e)}
+document.querySelector('.cols').addEventListener('click',ev=>{const t=ev.target.closest('[data-rv],[data-dd]');if(!t)return;ev.stopPropagation();
+  if(t.dataset.rv){const e=expenses.find(x=>x.id===t.dataset.id);if(!e)return;if((e.date||'').slice(0,7)<curMonth){flash(T('Mese chiuso: puoi solo aggiungere una nota.'));return}if(!me||me===e.paidBy){flash(T('Può confermare o contestare solo {n}.',{n:N(other(e.paidBy))}));return}const cur=e.review&&e.review.state;const n={...e};
+    if(cur===t.dataset.rv)delete n.review;else n.review={state:t.dataset.rv,by:me||null,ts:Date.now()};saveExp(n);
+    flash(!n.review?T('Stato tolto.'):n.review.state==='ok'?T('Spesa confermata.'):T('Spesa contestata: se vuoi, spiega il motivo nelle note.'));return}
+  if(t.dataset.dd){const e=expenses.find(x=>x.id===t.dataset.dd);if(!e)return;const d=[...(e.docs||[])];d.splice(+t.dataset.i,1);saveExp({...e,docs:d});flash(T('Documento tolto.'))}},true);
+document.querySelector('.cols').addEventListener('change',async ev=>{const inp=ev.target.closest('[data-up]');if(!inp)return;const f=inp.files&&inp.files[0];const id=inp.dataset.up;inp.value='';if(!f||!assetsNS)return;
+  if(f.size>32*1024*1024){flash(T('File troppo grande (massimo 32 MB).'));return}flash(T('Caricamento del documento…'));
+  try{const r=await assetsNS.upload(f);const e=expenses.find(x=>x.id===id);if(!e)return;await saveExp({...e,docs:[...(e.docs||[]),{id:r.id,name:f.name,type:r.contentType||f.type,by:me||null,ts:Date.now()}]});flash(T('Documento allegato.'))}
+  catch(err){flash(err&&err.code==='unsupported_type'?String(err.message||T('Tipo di file non consentito.')):T('Caricamento non riuscito: riprova.'))}});
+document.querySelector('.cols').addEventListener('click',ev=>{if(ev.target.closest('.ab label,.ab a'))ev.stopPropagation()},true);
+
+document.querySelector('.cols').addEventListener('click',ev=>{const a=ev.target.closest('[data-who]');if(!a)return;ev.preventDefault();ev.stopPropagation();$('noteWho').scrollIntoView({behavior:'smooth',block:'center'});flash(T('Scegli chi sei qui sotto, poi potrai confermare o contestare.'))},true);
+
+/* ---- codice di accesso ---- */
+async function hashPin(p){const d=new TextEncoder().encode('dnl-spese:'+p);try{const h=await crypto.subtle.digest('SHA-256',d);return Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,'0')).join('')}catch(e){let x=5381;for(const c of d)x=((x<<5)+x+c)>>>0;return 'h'+x.toString(16)}}
+const pinOk=h=>{try{return localStorage.getItem('pinok')===h}catch(e){return false}};
+let gateShown=false;
+function checkGate(){const h=cfg.pinHash;const g=$('gate');if(h&&!pinOk(h)){if(!gateShown){g.style.display='flex';gateShown=true;setTimeout(()=>$('gPin').focus(),50)}}else{g.style.display='none';gateShown=false}}
+$('gOk').onclick=async()=>{const v=$('gPin').value.trim();if((await hashPin(v))===cfg.pinHash){try{localStorage.setItem('pinok',cfg.pinHash)}catch(e){}$('gPin').value='';$('gErr').textContent='';checkGate()}else{$('gErr').textContent=T('Codice sbagliato, riprova.');$('gPin').select()}};
+$('gPin').onkeydown=e=>{if(e.key==='Enter')$('gOk').click()};
+
+/* ---- blocco mesi passati ---- */
+const curMonth=today.slice(0,7);
+function renderLock(){const past=month<curMonth&&!editing;const ro=canW===false;
+  $('lockMsg').hidden=!past;if(past)$('lockMsg').textContent=T('{m} è un mese passato: qui non si possono aggiungere nuove spese. Le spese sono bloccate: su ognuna puoi solo aggiungere una nota.',{m:$('mLabel').textContent.replace(/^./,c=>c.toUpperCase())});
+  $('fSave').disabled=past||ro;$('fSave').style.opacity=past?'.4':'';$('fDate').min=editing?'':curMonth+'-01'}
+
+document.querySelector('.cols').addEventListener('click',async ev=>{const t=ev.target.closest('[data-nt],[data-nts],[data-ntd]');if(!t)return;ev.stopPropagation();
+  if(t.dataset.nt){openNote=openNote===t.dataset.nt?null:t.dataset.nt;noteDraft='';render();if(openNote)setTimeout(()=>{const x=$('ntTxt');if(x)x.focus()},30);return}
+  if(t.dataset.nts){const txt=(($('ntTxt')||{}).value||'').trim();if(!txt){flash(T('Scrivi la nota.'));return}if(!me){flash(T('Prima scegli chi sei nella sezione Note.'));return}
+    const e=expenses.find(x=>x.id===t.dataset.nts);if(!e)return;noteDraft='';await saveExp({...e,notes:[...(e.notes||[]),{by:me,text:txt.slice(0,600),ts:Date.now()}]});flash(T('Nota aggiunta alla spesa.'));return}
+  if(t.dataset.ntd){const e=expenses.find(x=>x.id===t.dataset.ntd);if(!e)return;const ns=[...(e.notes||[])];ns.splice(+t.dataset.i,1);await saveExp({...e,notes:ns});flash(T('Nota eliminata.'))}},true);
+document.querySelector('.cols').addEventListener('input',ev=>{if(ev.target.id==='ntTxt')noteDraft=ev.target.value});
+
+/* ---- avvisi ---- */
+function renderInbox(){const el=$('inbox');if(!el)return;if(!me||FAM()){el.hidden=true;return}
+  const mn=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString(LOC(),{month:'long'})};
+  const todo=Object.entries(settled).filter(([m,st])=>st&&st.paid&&!st.confirmed&&st.by&&st.by!==me).sort();
+  if(!todo.length){el.hidden=true;return}el.hidden=false;
+  el.innerHTML=todo.map(([m,st])=>`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><span>🔔 ${T('{h} il {d} da {n}',{h:'<b>'+esc(T('Pagamento saldo di {m} effettuato',{m:mn(m)}))+'</b>',d:esc(new Date(st.ts).toLocaleDateString(LOC(),{day:'numeric',month:'long',year:'numeric'})),n:esc(N(st.by))})}${st.amount?` · ${esc(eur(st.amount))}`:''}${rcOf(m).length?' · '+esc(T('ricevuta allegata')):''}.</span><button type="button" data-go="${esc(m)}" style="background:#1d9a5b;color:#fff">${esc(T('Controlla e conferma'))}</button></div>`).join('')}
+$('inbox').onclick=ev=>{const b=ev.target.closest('[data-go]');if(!b)return;month=b.dataset.go;location.hash='';render();$('saldoBtn').click()};
+function renderWa(){const a=$('waBtn');if(!a)return;if(FAM()){a.hidden=true;a.style.display='none';return}const st=settled[month];if(!(isFinal()&&st&&me&&st.by===me&&!st.confirmed)){a.hidden=true;a.style.display='none';return}a.style.display='flex';
+  const mn=$('mLabel').textContent;const txt=T('Pagamento saldo di {m} effettuato il {d}',{m:mn,d:new Date(st.ts).toLocaleDateString(LOC())})+(st.amount?' · '+eur(st.amount):'')+(rcOf(month).length?' · '+T('ricevuta allegata'):'')+'.\n'+T('Controlla e conferma su Spese condivise Dnl. App: {u}',{u:location.href.split('#')[0]});
+  a.href='https://wa.me/?text='+encodeURIComponent(txt);a.textContent=T('Avvisa {n} su WhatsApp',{n:N(other(me))});a.hidden=false}
+const PDF_VER=()=>T('Versione')+' R34 · Spese condivise Dnl. App';
+function pdfFirma(M,y){// icona provetta + "Dnl. Lab idea" (testo con /F1 regular, /F2 bold)
+  const k=0.5,x=M,Y=v=>(y+(32-v)*k).toFixed(2),X=v=>(x+v*k).toFixed(2);
+  return [`0.078 0.125 0.165 RG ${(2.4*k).toFixed(2)} w 1 j 1 J`,
+    `${X(1.5)} ${Y(30.5)} ${(29*k).toFixed(2)} ${(29*k).toFixed(2)} re S`,
+    `${(2.2*k).toFixed(2)} w ${X(12)} ${Y(8)} m ${X(12)} ${Y(14.5)} l ${X(7.5)} ${Y(23)} l ${X(8)} ${Y(26)} l ${X(24)} ${Y(26)} l ${X(24.5)} ${Y(23)} l ${X(20)} ${Y(14.5)} l ${X(20)} ${Y(8)} l S`,
+    `${X(10.5)} ${Y(8)} m ${X(21.5)} ${Y(8)} l S`,
+    `1 0.353 0.122 rg ${X(14)} ${Y(23)} 4 4 re f`,
+    `BT 0.078 0.125 0.165 rg /F2 10 Tf ${(x+21).toFixed(1)} ${(y+4.5).toFixed(1)} Td (Dnl) Tj ET`,
+    `BT 1 0.353 0.122 rg /F2 10 Tf ${(x+37.3).toFixed(1)} ${(y+4.5).toFixed(1)} Td (.) Tj ET`,
+    `BT 0.078 0.125 0.165 rg /F2 10 Tf ${(x+42.8).toFixed(1)} ${(y+4.5).toFixed(1)} Td (Lab) Tj ET`,
+    `BT 0.36 0.41 0.47 rg /F1 9 Tf ${(x+64.6).toFixed(1)} ${(y+4.5).toFixed(1)} Td (idea) Tj ET`].join('\n')}
+const blobUrl=id=>(window.__blobUrl?window.__blobUrl(id):'/_blob/'+encodeURIComponent(String(id)));
+/* ---- copy ---- */
+$('copy').onclick=async()=>{const c=calc();const lines=[T('Riepilogo {m}',{m:$('mLabel').textContent}),T('Totale: {m}',{m:eur(c.tot)}),T('Pagato da {n}',{n:N('A')})+': '+eur(c.pA),T('Pagato da {n}',{n:N('B')})+': '+eur(c.pB),'',...c.ex.map(e=>`${e.date}  ${e.desc}  ${eur(+e.amount)}  ${T('pagato da {n}',{n:N(e.paidBy)})} (${tagOf(e)})`),...c.fx.map(f=>T('Fissa: {f} {m} {s}',{f:f.name,m:eur(+f.amount),s:paid[month+'_'+f.id]?T('pagata'):T('da pagare')})),'',$('verdict').textContent];
+  try{await navigator.clipboard.writeText(lines.join('\n'));flash(T('Riepilogo copiato.'))}catch(e){flash(T('Copia non consentita su questo dispositivo.'))}};
+
+/* ---- toast ---- */
+let tT,undoFn=null;
+function flash(msg,undo){$('tMsg').textContent=msg;undoFn=undo||null;$('tUndo').style.display=undo?'inline':'none';$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:2500)}
+$('tUndo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')};
+
+applyStatic();render();route();
+
+/* ---- live data ---- */
+(async()=>{
+  const timer=setTimeout(()=>{$('sync').textContent=T('Sincronizzazione lenta: i dati compariranno appena disponibili.')},10000);
+  try{db=await claude.use('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);$('sync').textContent=T('Non sincronizzato: apri l\'app dal link di Claude con il tuo account per salvare i dati.');return}
+  const ok=()=>{clearTimeout(timer);$('sync').dataset.ok='1';$('sync').textContent=window.__syncMsg?window.__syncMsg():T('Sincronizzato · i dati sono condivisi con chi ha il link')};
+  const err=()=>{clearTimeout(timer);$('sync').textContent=T('Errore di collegamento ai dati: ricarica la pagina.')};
+  db.doc('config/main').onSnapshot(s=>{ok();if(s.exists){const d=s.data();cfg={profile:d.profile||'separated',nameC:d.nameC||'',nameA:d.nameA||'Io',nameB:d.nameB||'Lei',dueDay:d.dueDay||null,pinHash:d.pinHash||null};if(window.__profile&&window.__profile!==cfg.profile){cfg.profile=window.__profile;put('config','main',{...cfg})}if(window.__profile){if(window.__profileDone)window.__profileDone()}checkGate()}else if(window.__profile){cfg.profile=window.__profile;put('config','main',{...cfg});if(window.__profileDone)window.__profileDone()}render()},err);
+  const SRV={};resync=()=>{if(SRV.e)expenses=SRV.e.map(x=>({...x}));if(SRV.f)fixed=SRV.f.map(x=>({...x}));if(SRV.n)notes=SRV.n.map(x=>({...x}));if(SRV.s)settled={...SRV.s};if(SRV.p)paid={...SRV.p};if(SRV.c)cfg={...SRV.c};render()};
+  db.collection('expenses').onSnapshot(s=>{ok();expenses=s.docs.map(d=>({...d.data(),id:d.id}));SRV.e=expenses.map(x=>({...x}));render()},err);
+  db.collection('fixed').onSnapshot(s=>{ok();fixed=s.docs.map(d=>({...d.data(),id:d.id}));SRV.f=fixed.map(x=>({...x}));render()},err);
+  db.collection('notes').onSnapshot(s=>{notes=s.docs.map(d=>({...d.data(),id:d.id}));SRV.n=notes.map(x=>({...x}));renderNotes()},()=>{});
+  db.collection('receipts').onSnapshot(s=>{rcs={};for(const d of s.docs)rcs[d.id]=d.data();render()},()=>{});
+  db.collection('settled').onSnapshot(s=>{settled={};for(const d of s.docs){const x=d.data();if(x.paid)settled[d.id]=x}SRV.s={...settled};render()},()=>{});
+  db.collection('paid').onSnapshot(s=>{ok();paid={};for(const d of s.docs)if(d.data().paid)paid[d.id]=true;SRV.p={...paid};render()},err);
+  try{const u=await claude.use('user');uidP=u?await u.id():null;try{const cw=u&&u.can?await u.can('data.write'):null;if(cw===false){canW=false;$('ro').hidden=false;document.querySelectorAll('#f button,#f input,#noteAdd,#noteTxt').forEach(x=>x.disabled=true)}else if(cw===true)canW=true}catch(e){}}catch(e){uidP=null}
+  if(uidP){db.doc(`data/users/${uidP}/settings/main`).onSnapshot(sn=>{if(sn.exists){const dd=sn.data();me=dd.me||null;myQuick=Array.isArray(dd.quick)?dd.quick.map(String).slice(0,40):[];drawQuick()}renderPers()},()=>{});
+    db.collection(`data/users/${uidP}/lists/personali`).onSnapshot(sn=>{pers=sn.docs.map(d=>({...d.data(),id:d.id}));renderPers()},()=>{});
+    db.collection(`data/users/${uidP}/lists/fisse`).onSnapshot(sn=>{pfix=sn.docs.map(d=>({...d.data(),id:d.id}));renderPers()},()=>{});
+    db.collection(`data/users/${uidP}/lists/fissepagate`).onSnapshot(sn=>{pfPaid={};for(const d of sn.docs)if(d.data().paid)pfPaid[d.id]=true;renderPers()},()=>{})}
+  renderPers();
+})();
+}
+</script>
+</body>
+</html>
