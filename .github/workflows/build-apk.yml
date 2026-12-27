@@ -1,0 +1,86 @@
+# Costruisce Spese condivise Dnl. App (Dnl. Lab idea).
+# Basta caricare lo zip della release (es. "R41 Spese condivise Dnl. App.zip") nella pagina
+# principale del progetto. Se ci sono piu zip, usa la release piu alta.
+name: Costruisci Spese condivise Dnl. App
+
+on:
+  push:
+    paths: ['*.zip', '.github/workflows/build-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    env:
+      CHIAVE: ${{ secrets.DNL_LAB_IDEA_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Estrai lo zip della release
+        id: zip
+        run: |
+          Z=$(ls -1 | grep -E '^R[0-9]+.*\.zip$' | sort -V | tail -n 1 || true)
+          if [ -z "$Z" ]; then echo "::notice::Manca lo zip: carica R41 Spese condivise Dnl. App.zip e la costruzione parte da sola"; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "Uso lo zip: $Z"
+          unzip -o -q "$Z" -d progetto
+          echo "ok=si" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: steps.zip.outputs.ok == 'si'
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        if: steps.zip.outputs.ok == 'si'
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Controlla la chiave di firma
+        if: steps.zip.outputs.ok == 'si' && env.CHIAVE != ''
+        run: |
+          K=$(echo "$CHIAVE" | tr -d ' \r\n')
+          case "$K" in DNL:*:*:FINE) ;; *) echo "::error::DNL_LAB_IDEA_KEY e incompleta: copiala di nuovo per intero"; exit 1;; esac
+          P=$(echo "$K" | cut -d: -f2)
+          echo "::add-mask::$P"
+          echo "$K" | cut -d: -f3 | base64 -d > "$RUNNER_TEMP/dnl.p12"
+          A=$(LC_ALL=C keytool -list -v -keystore "$RUNNER_TEMP/dnl.p12" -storepass "$P" | sed -n 's/^Alias name: //p' | head -n 1)
+          if [ -z "$A" ]; then echo "::error::La chiave non si apre: controlla DNL_LAB_IDEA_KEY"; exit 1; fi
+          echo "DNL_PASSWORD=$P" >> "$GITHUB_ENV"
+          echo "DNL_STORE_FILE=$RUNNER_TEMP/dnl.p12" >> "$GITHUB_ENV"
+          echo "DNL_ALIAS=$A" >> "$GITHUB_ENV"
+
+      - name: Prepara il progetto Android
+        if: steps.zip.outputs.ok == 'si'
+        working-directory: progetto
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          node scripts/patch-android.js
+          npx cap sync android
+          echo "REL=$(node -p "require('./release.json').release")" >> "$GITHUB_ENV"
+
+      - name: Compila l'app
+        if: steps.zip.outputs.ok == 'si'
+        working-directory: progetto/android
+        run: |
+          chmod +x gradlew
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          if [ -n "$DNL_STORE_FILE" ]; then
+            ./gradlew assembleRelease bundleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/$REL Spese condivise Dnl. App.apk"
+            cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/out/$REL Spese condivise Dnl. App Play Store.aab"
+          else
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/$REL Spese condivise Dnl. App PROVA.apk"
+          fi
+
+      - name: Pubblica nella pagina Releases
+        if: steps.zip.outputs.ok == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$REL-${{ github.run_number }}" out/* --title "$REL Spese condivise Dnl. App (build ${{ github.run_number }})" --notes "Scarica l'APK dal telefono Android e aprilo per installare Spese condivise Dnl. App."
