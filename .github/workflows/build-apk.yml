@@ -1,7 +1,7 @@
-# Costruisce Spese condivise Dnl. App (Dnl. Lab idea).
-# Basta caricare lo zip della release (es. "R41 Spese condivise Dnl. App.zip") nella pagina
+# Costruisce Speseuro (Dnl. Lab idea).
+# Basta caricare lo zip della release (es. "R44 Speseuro.zip") nella pagina
 # principale del progetto. Se ci sono piu zip, usa la release piu alta.
-name: Costruisci Spese condivise Dnl. App
+name: Costruisci Speseuro
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
         id: zip
         run: |
           Z=$(ls -1 | grep -E '^R[0-9]+.*\.zip$' | sort -V | tail -n 1 || true)
-          if [ -z "$Z" ]; then echo "::notice::Manca lo zip: carica R41 Spese condivise Dnl. App.zip e la costruzione parte da sola"; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$Z" ]; then echo "::notice::Manca lo zip: carica R44 Speseuro.zip e la costruzione parte da sola"; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "Uso lo zip: $Z"
           unzip -o -q "$Z" -d progetto
           echo "ok=si" >> "$GITHUB_OUTPUT"
@@ -71,11 +71,11 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/out"
           if [ -n "$DNL_STORE_FILE" ]; then
             ./gradlew assembleRelease bundleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/$REL Spese condivise Dnl. App.apk"
-            cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/out/$REL Spese condivise Dnl. App Play Store.aab"
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/$REL Speseuro.apk"
+            cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/out/$REL Speseuro Play Store.aab"
           else
             ./gradlew assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/$REL Spese condivise Dnl. App PROVA.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/$REL Speseuro PROVA.apk"
           fi
 
       - name: Pubblica nella pagina Releases
@@ -83,4 +83,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$REL-${{ github.run_number }}" out/* --title "$REL Spese condivise Dnl. App (build ${{ github.run_number }})" --notes "Scarica l'APK dal telefono Android e aprilo per installare Spese condivise Dnl. App."
+          gh release create "$REL-${{ github.run_number }}-${{ github.run_attempt }}" out/* --title "$REL Speseuro (build ${{ github.run_number }})" --notes "Scarica l'APK dal telefono Android e aprilo per installare Speseuro."
