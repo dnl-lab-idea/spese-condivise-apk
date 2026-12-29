@@ -1,7 +1,7 @@
-# Speseuro (Dnl. Lab idea): UN SOLO ZIP -> costruisce l'APK E pubblica la pagina web.
-# Basta caricare "R<numero> Speseuro.zip" nella pagina principale del repository.
-# Se ci sono piu zip, usa la release piu alta.
-name: Costruisci Speseuro (APK e pagina)
+# Costruisce Speseuro (Dnl. Lab idea).
+# Basta caricare lo zip della release (es. "R52 Speseuro.zip") nella pagina
+# principale del progetto. Se ci sono piu zip, usa la release piu alta.
+name: Costruisci Speseuro
 
 on:
   push:
@@ -10,12 +10,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: speseuro
-  cancel-in-progress: false
 
 jobs:
   app:
@@ -29,7 +23,7 @@ jobs:
         id: zip
         run: |
           Z=$(ls -1 | grep -E '^R[0-9]+.*\.zip$' | sort -V | tail -n 1 || true)
-          if [ -z "$Z" ]; then echo "::notice::Manca lo zip: carica R51 Speseuro.zip e tutto parte da solo"; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$Z" ]; then echo "::notice::Manca lo zip: carica R52 Speseuro.zip e la costruzione parte da sola"; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "Uso lo zip: $Z"
           unzip -o -q "$Z" -d progetto
           echo "ok=si" >> "$GITHUB_OUTPUT"
@@ -90,34 +84,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$REL-${{ github.run_number }}-${{ github.run_attempt }}" out/* --title "$REL Speseuro (build ${{ github.run_number }})" --notes "Scarica l'APK dal telefono Android e aprilo per installare Speseuro."
-
-  pagina:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Estrai la pagina web dallo stesso zip
-        id: zip
-        run: |
-          Z=$(ls -1 | grep -E '^R[0-9]+.*\.zip$' | sort -V | tail -n 1 || true)
-          if [ -z "$Z" ]; then echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
-          unzip -o -q "$Z" -d progetto
-          test -f progetto/www/index.html || { echo "::error::Nello zip manca www/index.html"; exit 1; }
-          touch progetto/www/.nojekyll
-          echo "ok=si" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/configure-pages@v5
-        if: steps.zip.outputs.ok == 'si'
-
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.zip.outputs.ok == 'si'
-        with:
-          path: progetto/www
-
-      - name: Pubblica la pagina
-        id: deploy
-        if: steps.zip.outputs.ok == 'si'
-        uses: actions/deploy-pages@v4
