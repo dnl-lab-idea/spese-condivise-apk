@@ -1,5 +1,5 @@
 # Costruisce Speseuro (Dnl. Lab idea).
-# Basta caricare lo zip della release (es. "R53 Speseuro.zip") nella pagina
+# Basta caricare lo zip della release (es. "R55 Speseuro.zip") nella pagina
 # principale del progetto. Se ci sono piu zip, usa la release piu alta.
 name: Costruisci Speseuro
 
@@ -23,7 +23,7 @@ jobs:
         id: zip
         run: |
           Z=$(ls -1 | grep -E '^R[0-9]+.*\.zip$' | sort -V | tail -n 1 || true)
-          if [ -z "$Z" ]; then echo "::notice::Manca lo zip: carica R53 Speseuro.zip e la costruzione parte da sola"; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$Z" ]; then echo "::notice::Manca lo zip: carica R55 Speseuro.zip e la costruzione parte da sola"; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "Uso lo zip: $Z"
           unzip -o -q "$Z" -d progetto
           echo "ok=si" >> "$GITHUB_OUTPUT"
